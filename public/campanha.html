@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <main class="container" id="app"><div class="skeleton">Carregando…</div></main>
+
+  <div class="modal" id="checkout">
+    <div class="shade" data-close></div>
+    <div class="box">
+      <button class="close" data-close aria-label="Fechar">×</button>
+      <h3 style="margin-top:0">Finalizar pedido</h3>
+      <div class="notice" id="ckSummary"></div>
+      <form id="ckForm">
+        <label class="lbl" for="ckName">Nome completo</label>
+        <input class="input" id="ckName" autocomplete="name" required maxlength="80" placeholder="Seu nome">
+        <label class="lbl" for="ckPhone">Telefone (WhatsApp)</label>
+        <div class="phone-wrap"><span>+55</span><input class="input" id="ckPhone" type="tel" inputmode="numeric" autocomplete="tel-national" required placeholder="(99) 99999-9999"></div>
+        <p class="small" style="color:#fca5a5;font-weight:700;margin:6px 0 0">IMPORTANTE: digite seu número corretamente!</p>
+        <label class="lbl" for="ckEmail">E-mail <span class="muted">(opcional, para o comprovante)</span></label>
+        <input class="input" id="ckEmail" type="email" autocomplete="email" placeholder="voce@email.com">
+        <button class="btn" style="margin-top:16px" id="ckBtn">Concluir reserva ➜</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/assets/app.js"></script>
+  <script>
+    (async () => {
+      const settings = await App.init();
+      const app = App.$('#app');
+      const slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || new URLSearchParams(location.search).get('c') || '');
+      let c;
+      try {
+        c = await App.api('/campaigns/' + encodeURIComponent(slug));
+      } catch (e) {
+        app.innerHTML = `<div class="empty"><h2>Campanha não encontrada</h2><a class="btn sm" href="/">Ver campanhas</a></div>`;
+        return;
+      }
+      document.title = `${c.title} | ${settings.site_name}`;
+
+      const min = c.min_qty || 1;
+      const max = Math.min(c.max_qty || 100000, c.available);
+      let qty = Math.max(min, Math.min(c.packages[0] ? c.packages[0].qty : min, max || min));
+      const active = c.status === 'active' && c.available > 0;
+      const statusBadge = { active: '', paused: '<span class="badge warn">Pausada</span>', finished: '<span class="badge">Finalizada</span>' }[c.status] || '';
+      const images = c.images.length ? c.images : [''];
+
+      app.innerHTML = `
+        <div class="hero">
+          <div class="slides" id="slides">${images.map((src) => src ? `<img src="${App.esc(src)}" alt="">` : '<div style="min-width:100%;background:#000"></div>').join('')}</div>
+          ${images.length > 1 ? `<button class="nav prev" id="prev" aria-label="Anterior">‹</button><button class="nav next" id="next" aria-label="Próxima">›</button>
+            <div class="dots">${images.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}
+          <div class="shade">
+            ${statusBadge}
+            <h1>${App.esc(c.title)}</h1>
+            ${c.subtitle ? `<div class="sub">${App.esc(c.subtitle)}</div>` : ''}
+          </div>
+        </div>
+
+        ${c.winner ? `
+        <div class="card center" style="background:var(--ok)">
+          <div style="font-size:34px">🏆</div>
+          <h2 style="margin:4px 0">Ganhador: ${App.esc(c.winner.name)}</h2>
+          <div>Número sorteado: <b>${c.winner.number}</b></div>
+        </div>` : ''}
+
+        <div class="card">
+          <div class="row">
+            <a class="btn ghost sm" href="/meus-titulos">🎟️ Meus títulos</a>
+            <span class="spacer"></span>
+            <a class="btn ghost sm" id="shareBtn" href="#">Compartilhar</a>
+          </div>
+          <div class="price-line">Por apenas <b>${App.brl(c.price)}</b></div>
+          ${c.draw_date ? `<p class="center small muted" style="margin:4px 0">Sorteio: ${new Date(c.draw_date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${c.draw_info ? ' — ' + App.esc(c.draw_info) : ''}</p>` : (c.draw_info ? `<p class="center small muted" style="margin:4px 0">${App.esc(c.draw_info)}</p>` : '')}
+          ${c.show_progress ? `<div style="margin:10px 0 4px"><div class="progress"><div style="width:${c.progress}%"></div></div><div class="center small muted" style="margin-top:4px">${c.progress}% vendido</div></div>` : ''}
+
+          ${active ? `
+          <p class="center small" style="margin:8px 0 0">Quanto mais títulos, mais chances de ganhar!</p>
+          ${c.packages.length ? `<div class="packages">${c.packages.map((p) => `
+            <button class="pkg ${p.popular ? 'popular' : ''}" data-add="${p.qty}">
+              ${p.popular ? '<span class="tag">Mais popular</span>' : ''}
+              <div class="q">+${App.num(p.qty)}</div><div class="s">Selecionar</div>
+            </button>`).join('')}</div>` : '<div style="height:10px"></div>'}
+          <div class="buy-row">
+            <div class="qty">
+              <button id="minus" aria-label="Diminuir">−</button>
+              <input id="qty" type="tel" inputmode="numeric" aria-label="Quantidade">
+              <button id="plus" aria-label="Aumentar">+</button>
+            </div>
+            <button class="btn buy-btn" id="buy">Quero participar<small id="total"></small></button>
+          </div>
+          <p class="center small muted" style="margin:8px 0 0">Mínimo ${App.num(min)} · ${App.num(c.available)} disponíveis</p>
+          ` : `<div class="empty">${c.status === 'finished' ? 'Esta campanha foi finalizada.' : c.status === 'paused' ? 'Vendas pausadas no momento.' : 'Todos os números foram vendidos!'}</div>`}
+
+          ${c.description ? `
+          <details class="collapse" style="margin-top:10px">
+            <summary>▾ Descrição / Regulamento</summary>
+            <div class="desc">${App.esc(c.description)}</div>
+          </details>` : ''}
+        </div>
+
+        ${c.roulette_every > 0 && c.roulette.prizes.length ? `
+        <div class="card">
+          <div class="section-title"><h3>🎯 Roletas instantâneas</h3><span class="muted small">combos</span></div>
+          ${[1, 2, 3].map((k) => `
+            <div class="combo">
+              <div class="l"><small>A cada</small><b>${App.num(c.roulette_every * k)} títulos</b><small>${k} chance${k > 1 ? 's' : ''} na roleta instantânea</small></div>
+              <div class="r">Receba ${k} roleta${k > 1 ? 's' : ''} 🎯</div>
+            </div>`).join('')}
+          <p class="small muted">Prêmios da roleta: ${c.roulette.prizes.map((p) => `${App.esc(p.label)} (${p.remaining}/${p.quantity})`).join(' · ')}</p>
+          <p class="small muted">Depois de pagar, gire a roleta em <a href="/meus-titulos">Meus títulos</a>.</p>
+        </div>` : ''}
+
+        ${c.prize_numbers.length ? `
+        <div class="card">
+          <div class="section-title"><h3>🏆 Títulos premiados</h3><b>${c.prize_numbers.filter((p) => p.winner).length}/${c.prize_numbers.length}</b></div>
+          <div id="prizeList">${c.prize_numbers.map((p, i) => `
+            <div class="list-item ${p.winner ? 'won' : ''} ${i >= 5 ? 'more hidden' : ''}">
+              <span class="n">${p.number}</span>
+              <span>${App.esc(p.prize)}</span>
+              <span>${p.winner ? App.esc(p.winner) + ' 🏆' : '<span class="muted">Disponível</span>'}</span>
+            </div>`).join('')}</div>
+          ${c.prize_numbers.length > 5 ? '<button class="btn ghost sm" style="width:100%;margin-top:6px" data-more="prizeList">Mostrar mais</button>' : ''}
+        </div>` : ''}
+
+        ${c.roulette.winners.length ? `
+        <div class="card">
+          <div class="section-title"><h3>⚡ Ganhadores da roleta</h3></div>
+          <div id="spinList">${c.roulette.winners.map((w, i) => `
+            <div class="list-item won ${i >= 5 ? 'more hidden' : ''}"><span>🎯</span><span>${App.esc(w.prize)}</span><span>${App.esc(w.name)} 🏆</span></div>`).join('')}</div>
+          ${c.roulette.winners.length > 5 ? '<button class="btn ghost sm" style="width:100%;margin-top:6px" data-more="spinList">Mostrar mais</button>' : ''}
+        </div>` : ''}
+      `;
+
+      // Carrossel
+      let slide = 0;
+      const slides = App.$('#slides');
+      const go = (i) => {
+        slide = (i + images.length) % images.length;
+        slides.style.transform = `translateX(-${slide * 100}%)`;
+        document.querySelectorAll('.hero .dots span').forEach((d, k) => d.classList.toggle('on', k === slide));
+      };
+      if (images.length > 1) {
+        App.$('#prev').onclick = () => go(slide - 1);
+        App.$('#next').onclick = () => go(slide + 1);
+        let x0 = null;
+        slides.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        slides.addEventListener('touchend', (e) => {
+          if (x0 === null) return;
+          const dx = e.changedTouches[0].clientX - x0;
+          if (Math.abs(dx) > 40) go(slide + (dx < 0 ? 1 : -1));
+          x0 = null;
+        });
+        setInterval(() => go(slide + 1), 6000);
+      }
+
+      document.querySelectorAll('[data-more]').forEach((b) => b.onclick = () => {
+        document.querySelectorAll(`#${b.dataset.more} .more`).forEach((el) => el.classList.remove('hidden'));
+        b.remove();
+      });
+
+      App.$('#shareBtn').onclick = async (e) => {
+        e.preventDefault();
+        const text = `${c.title} — participe por apenas ${App.brl(c.price)}!`;
+        if (navigator.share) { try { await navigator.share({ title: c.title, text, url: location.href }); return; } catch {} }
+        window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + location.href)}`, '_blank');
+      };
+
+      if (!active) return;
+
+      // Quantidade
+      const qtyInput = App.$('#qty');
+      const total = App.$('#total');
+      const setQty = (n) => {
+        qty = Math.max(min, Math.min(Number.isFinite(n) ? n : min, max));
+        qtyInput.value = qty;
+        total.textContent = App.brl(qty * c.price);
+      };
+      setQty(qty);
+      App.$('#minus').onclick = () => setQty(qty - 1);
+      App.$('#plus').onclick = () => setQty(qty + 1);
+      qtyInput.onchange = () => setQty(parseInt(qtyInput.value.replace(/\D/g, ''), 10));
+      document.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
+        // Cada clique soma a quantidade do pacote (ex.: +10, +50).
+        setQty((touched ? qty : 0) + parseInt(b.dataset.add, 10));
+        touched = true;
+      });
+      let touched = false;
+      App.$('#minus').addEventListener('click', () => { touched = true; });
+      App.$('#plus').addEventListener('click', () => { touched = true; });
+      qtyInput.addEventListener('change', () => { touched = true; });
+
+      // Checkout
+      const modal = App.$('#checkout');
+      const phone = App.$('#ckPhone');
+      App.maskPhone(phone);
+      try {
+        const saved = JSON.parse(localStorage.getItem('buyer') || '{}');
+        if (saved.name) App.$('#ckName').value = saved.name;
+        if (saved.phone) { phone.value = saved.phone; phone.dispatchEvent(new Event('input')); }
+      } catch {}
+      modal.querySelectorAll('[data-close]').forEach((el) => el.onclick = () => modal.classList.remove('open'));
+      App.$('#buy').onclick = () => {
+        setQty(parseInt(qtyInput.value, 10));
+        App.$('#ckSummary').innerHTML = `Você está adquirindo <b>${App.num(qty)} título${qty > 1 ? 's' : ''}</b> da campanha <b>${App.esc(c.title)}</b> por <b>${App.brl(qty * c.price)}</b>.`;
+        modal.classList.add('open');
+      };
+      App.$('#ckForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = App.$('#ckBtn');
+        btn.disabled = true;
+        btn.textContent = 'Gerando Pix…';
+        const body = { campaign_id: c.id, quantity: qty, name: App.$('#ckName').value, phone: phone.value, email: App.$('#ckEmail').value };
+        try {
+          const { id } = await App.api('/orders', { method: 'POST', body });
+          try { localStorage.setItem('buyer', JSON.stringify({ name: body.name, phone: body.phone })); } catch {}
+          location.href = '/pedido/' + id;
+        } catch (err) {
+          App.toast(err.message, true);
+          btn.disabled = false;
+          btn.textContent = 'Concluir reserva ➜';
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

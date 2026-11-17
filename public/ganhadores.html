@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ganhadores</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <main class="container" id="app"><div class="skeleton">Carregando…</div></main>
+  <script src="/assets/app.js"></script>
+  <script>
+    (async () => {
+      await App.init();
+      const app = App.$('#app');
+      try {
+        const w = await App.api('/winners');
+        app.innerHTML = `
+          <div class="card">
+            <h2>🏆 Ganhadores dos sorteios</h2>
+            ${w.campaigns.length ? w.campaigns.map((c) => `
+              <a class="list-item won" href="/c/${encodeURIComponent(c.slug)}" style="text-decoration:none">
+                <span class="n">${c.winner.number}</span><span>${App.esc(c.title)}</span><span>${App.esc(c.winner.name)} 🏆</span>
+              </a>`).join('') : '<div class="empty">Nenhum sorteio finalizado ainda.</div>'}
+          </div>
+          <div class="card">
+            <h2>⚡ Prêmios instantâneos</h2>
+            ${w.instant.length ? w.instant.map((s) => `
+              <div class="list-item"><span>🎯</span><span>${App.esc(s.prize)}<br><span class="muted small">${App.esc(s.campaign)}</span></span><span>${App.esc(s.name)}</span></div>`).join('') : '<div class="empty">Ainda não há ganhadores na roleta.</div>'}
+          </div>`;
+      } catch (e) {
+        app.innerHTML = `<div class="empty">${App.esc(e.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campanhas</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <main class="container" id="app"><div class="skeleton">Carregando…</div></main>
+  <script src="/assets/app.js"></script>
+  <script>
+    (async () => {
+      await App.init();
+      const app = App.$('#app');
+      try {
+        const list = await App.api('/campaigns');
+        if (!list.length) {
+          app.innerHTML = '<div class="empty"><h2>Nenhuma campanha no momento</h2><p>Volte em breve!</p></div>';
+          return;
+        }
+        const label = { active: ['Comprar', 'ok'], paused: ['Pausada', 'warn'], finished: ['Finalizada', ''] };
+        app.innerHTML = list.map((c) => {
+          const [txt, cls] = label[c.status] || ['', ''];
+          return `
+          <a class="camp-card" href="/c/${encodeURIComponent(c.slug)}">
+            <div class="img" style="background-image:url('${App.esc(c.images[0] || '')}')">
+              <span class="badge ${cls}">${txt}</span>
+            </div>
+            <div class="body">
+              <h2>${App.esc(c.title)}</h2>
+              ${c.subtitle ? `<div class="muted small">${App.esc(c.subtitle)}</div>` : ''}
+              <div class="row" style="margin-top:8px">
+                <span class="small">Por apenas <b>${App.brl(c.price)}</b></span>
+                <span class="spacer"></span>
+                ${c.winner ? `<span class="small">🏆 ${App.esc(c.winner.name)} — nº ${c.winner.number}</span>` : ''}
+              </div>
+              ${c.show_progress && c.status === 'active' ? `<div class="progress" style="margin-top:10px"><div style="width:${c.progress}%"></div></div>` : ''}
+            </div>
+          </a>`;
+        }).join('');
+      } catch (e) {
+        app.innerHTML = `<div class="empty">${App.esc(e.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

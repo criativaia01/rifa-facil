@@ -1,0 +1,15 @@
+{
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index?route=:path*" },
+    { "source": "/c/:slug", "destination": "/campanha.html" },
+    { "source": "/pedido/:id", "destination": "/pedido.html" },
+    { "source": "/gratis/:code", "destination": "/gratis.html" },
+    { "source": "/meus-titulos", "destination": "/meus-titulos.html" },
+    { "source": "/ganhadores", "destination": "/ganhadores.html" },
+    { "source": "/privacidade", "destination": "/privacidade.html" },
+    { "source": "/admin", "destination": "/admin/index.html" }
+  ]
+}

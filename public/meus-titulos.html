@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meus títulos</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <h2>🎟️ Meus títulos</h2>
+      <p class="muted small">Digite o telefone usado na compra para ver seus números e girar a roleta.</p>
+      <form id="form">
+        <div class="phone-wrap"><span>+55</span><input class="input" id="phone" type="tel" inputmode="numeric" required placeholder="(99) 99999-9999"></div>
+        <button class="btn" style="margin-top:10px">Buscar</button>
+      </form>
+    </div>
+    <div id="list"></div>
+  </main>
+
+  <div class="modal" id="wheelModal">
+    <div class="shade"></div>
+    <div class="box center">
+      <button class="close" data-close aria-label="Fechar">×</button>
+      <h3 style="margin-top:0">🎯 Roleta instantânea</h3>
+      <div class="wheel-wrap"><div class="wheel-pointer"></div><canvas class="wheel" id="wheel" width="500" height="500"></canvas></div>
+      <div id="wheelResult" class="small muted">Boa sorte!</div>
+      <button class="btn" id="spinBtn" style="margin-top:12px">Girar</button>
+    </div>
+  </div>
+
+  <script src="/assets/app.js"></script>
+  <script>
+    (async () => {
+      await App.init();
+      const phone = App.$('#phone');
+      const list = App.$('#list');
+      App.maskPhone(phone);
+      let orders = [];
+
+      async function search() {
+        list.innerHTML = '<div class="skeleton">Buscando…</div>';
+        try {
+          orders = await App.api('/my-tickets', { method: 'POST', body: { phone: phone.value } });
+          try {
+            const saved = JSON.parse(localStorage.getItem('buyer') || '{}');
+            localStorage.setItem('buyer', JSON.stringify({ ...saved, phone: phone.value }));
+          } catch {}
+          render();
+        } catch (e) {
+          list.innerHTML = `<div class="empty">${App.esc(e.message)}</div>`;
+        }
+      }
+
+      function render() {
+        if (!orders.length) {
+          list.innerHTML = '<div class="empty">Nenhum título encontrado para este telefone.</div>';
+          return;
+        }
+        list.innerHTML = orders.map((o, i) => {
+          const left = o.spins_total - o.spins_used;
+          const st = o.status === 'pending'
+            ? `<a class="badge warn" href="/pedido/${o.id}">Aguardando pagamento — pagar</a>`
+            : `<span class="badge ok">${o.is_free ? 'Grátis' : 'Pago'}</span>`;
+          return `
+          <div class="card">
+            <div class="row">
+              ${o.campaign.image ? `<img src="${App.esc(o.campaign.image)}" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:10px">` : ''}
+              <div style="flex:1">
+                <a href="/c/${encodeURIComponent(o.campaign.slug)}" style="text-decoration:none"><b>${App.esc(o.campaign.title)}</b></a>
+                <div class="small muted">${new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · ${App.num(o.quantity)} título(s) · ${o.is_free ? 'Grátis' : App.brl(o.amount)}</div>
+              </div>
+            </div>
+            <div style="margin:10px 0">${st}</div>
+            <div class="numbers">${o.numbers.map((n) => `<span>${n}</span>`).join('')}</div>
+            ${o.status === 'paid' && left > 0 ? `<button class="btn" style="margin-top:12px" data-spin="${i}">🎯 Girar roleta (${left} giro${left > 1 ? 's' : ''})</button>` : ''}
+            ${o.spins_total > 0 && left === 0 ? '<p class="small muted">Você já usou todos os giros deste pedido.</p>' : ''}
+          </div>`;
+        }).join('');
+        list.querySelectorAll('[data-spin]').forEach((b) => b.onclick = () => openWheel(orders[b.dataset.spin]));
+      }
+
+      // Roleta
+      const modal = App.$('#wheelModal');
+      const spinBtn = App.$('#spinBtn');
+      const result = App.$('#wheelResult');
+      let current = null;
+      let spinFn = null;
+      modal.querySelector('[data-close]').onclick = () => { modal.classList.remove('open'); search(); };
+
+      async function openWheel(order) {
+        current = order;
+        const camp = await App.api('/campaigns/' + encodeURIComponent(order.campaign.slug));
+        const canvas = App.$('#wheel');
+        canvas.style.transition = 'none';
+        canvas.style.transform = 'rotate(0deg)';
+        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        void canvas.offsetWidth;
+        canvas.style.transition = '';
+        spinFn = App.drawWheel(canvas, camp.roulette.prizes.filter((p) => p.remaining > 0).map((p) => p.label));
+        result.textContent = `Você tem ${order.spins_total - order.spins_used} giro(s).`;
+        spinBtn.disabled = order.spins_total - order.spins_used <= 0;
+        modal.classList.add('open');
+      }
+
+      spinBtn.onclick = async () => {
+        spinBtn.disabled = true;
+        result.textContent = 'Girando…';
+        try {
+          const r = await App.api('/spin', { method: 'POST', body: { order_id: current.id, phone: phone.value } });
+          await spinFn(r.won ? r.prize : 'Não foi dessa vez');
+          current.spins_used += 1;
+          result.innerHTML = r.won
+            ? `<h2 style="margin:6px 0">🎉 Você ganhou: ${App.esc(r.prize)}!</h2><p>Fale com a gente no WhatsApp para receber.</p>`
+            : 'Não foi dessa vez 😕';
+          spinBtn.disabled = r.spins_left <= 0;
+          spinBtn.textContent = r.spins_left > 0 ? `Girar de novo (${r.spins_left})` : 'Sem giros';
+        } catch (e) {
+          result.textContent = e.message;
+        }
+      };
+
+      App.$('#form').onsubmit = (e) => { e.preventDefault(); search(); };
+      try {
+        const saved = JSON.parse(localStorage.getItem('buyer') || '{}');
+        if (saved.phone) { phone.value = saved.phone; phone.dispatchEvent(new Event('input')); search(); }
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

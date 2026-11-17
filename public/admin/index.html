@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Painel do dono</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body class="admin">
+  <section id="login" class="container hidden">
+    <div class="card" style="margin-top:60px">
+      <h2>🔐 Painel do dono</h2>
+      <form id="loginForm">
+        <label class="lbl" for="pass">Senha</label>
+        <input class="input" id="pass" type="password" autocomplete="current-password" required>
+        <button class="btn" style="margin-top:14px">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="panel" class="hidden">
+    <header class="header">
+      <div class="container wide">
+        <b>Painel</b>
+        <nav class="tabs" id="tabs">
+          <button data-tab="dash" class="on">Início</button>
+          <button data-tab="camps">Campanhas</button>
+          <button data-tab="orders">Pedidos</button>
+          <button data-tab="free">Grátis</button>
+          <button data-tab="settings">Ajustes</button>
+        </nav>
+        <a class="btn ghost sm" href="/" target="_blank">Ver site</a>
+      </div>
+    </header>
+    <main class="container wide" id="view"></main>
+  </section>
+
+  <script src="/assets/app.js"></script>
+  <script src="/assets/admin.js"></script>
+</body>
+</html>

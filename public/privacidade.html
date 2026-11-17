@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de Privacidade</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <h2>Política de Privacidade</h2>
+      <div class="desc" id="text"></div>
+    </div>
+  </main>
+  <script src="/assets/app.js"></script>
+  <script>
+    (async () => {
+      const s = await App.init();
+      App.$('#text').textContent = s.privacy_text ||
+`Coletamos apenas nome, telefone e, se você informar, e-mail, para registrar sua participação, enviar seus números e entrar em contato em caso de prêmio.
+
+Os pagamentos são processados pelo Mercado Pago; não armazenamos dados do seu banco ou cartão.
+
+Seus dados não são vendidos nem compartilhados com terceiros, exceto quando exigido por lei.
+
+Para pedir a exclusão dos seus dados, fale conosco pelo WhatsApp.`;
+    })();
+  </script>
+</body>
+</html>

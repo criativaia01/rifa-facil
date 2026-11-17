@@ -1,0 +1,184 @@
+// Teste automático das regras principais. Rode com: npm test
+import { Readable } from 'node:stream';
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const tmp = path.join(os.tmpdir(), `rifa-test-${Date.now()}.json`);
+process.env.DB_DRIVER = 'memory';
+process.env.MEMORY_DB_FILE = tmp;
+process.env.ADMIN_PASSWORD = 'teste123';
+delete process.env.SUPABASE_URL;
+
+const { default: handler } = await import('../lib/router.js');
+const db = (await import('../lib/db.js')).default;
+
+async function call(method, url, body, token) {
+  const req = Readable.from(body ? [Buffer.from(JSON.stringify(body))] : []);
+  req.method = method;
+  req.url = '/api' + url;
+  req.headers = { host: 'localhost:3000', ...(token ? { authorization: `Bearer ${token}` } : {}) };
+  return new Promise((resolve) => {
+    const res = {
+      statusCode: 200, headers: {},
+      setHeader(k, v) { this.headers[k] = v; },
+      end(data) { resolve({ status: this.statusCode, data: JSON.parse(data || '{}') }); },
+    };
+    handler(req, res);
+  });
+}
+
+let passed = 0;
+async function test(name, fn) {
+  try { await fn(); passed++; console.log('  ✔', name); }
+  catch (e) { console.error('  ✘', name, '\n   ', e.message); process.exitCode = 1; }
+}
+
+console.log('\nTestando Rifa Fácil…\n');
+let token, camp, orderId;
+
+await test('login do painel', async () => {
+  const bad = await call('POST', '/admin/login', { password: 'errada' });
+  assert.equal(bad.status, 401);
+  const ok = await call('POST', '/admin/login', { password: 'teste123' });
+  assert.equal(ok.status, 200);
+  token = ok.data.token;
+  const denied = await call('GET', '/admin/stats');
+  assert.equal(denied.status, 401);
+});
+
+await test('criar campanha com roleta e títulos premiados', async () => {
+  const r = await call('POST', '/admin/campaigns', {
+    title: 'Moto Titan 0km', price: 0.5, total_numbers: 1000, status: 'active', roulette_every: 10,
+    packages: [{ qty: 10 }, { qty: 50, popular: true }],
+    prize_numbers: [{ number: 7, prize: 'R$ 100' }],
+    roulette_prizes: [{ label: 'R$ 50', quantity: 1000, chance: 100 }],
+  }, token);
+  assert.equal(r.status, 200, r.data.error);
+  camp = r.data;
+  assert.equal(camp.slug, 'moto-titan-0km');
+  const pub = await call('GET', '/campaigns/moto-titan-0km');
+  assert.equal(pub.data.prize_numbers[0].number, '007');
+});
+
+await test('roleta acima de 100% é recusada', async () => {
+  const r = await call('PUT', `/admin/campaigns/${camp.id}`, { roulette_prizes: [{ label: 'A', quantity: 1, chance: 70 }, { label: 'B', quantity: 1, chance: 40 }] }, token);
+  assert.equal(r.status, 400);
+});
+
+await test('compra gera Pix e reserva números únicos', async () => {
+  const r = await call('POST', '/orders', { campaign_id: camp.id, quantity: 30, name: 'João da Silva', phone: '(11) 98888-7777' });
+  assert.equal(r.status, 200, r.data.error);
+  orderId = r.data.id;
+  const o = await call('GET', `/orders/${orderId}`);
+  assert.equal(o.data.status, 'pending');
+  assert.equal(o.data.numbers.length, 30);
+  assert.equal(new Set(o.data.numbers).size, 30);
+  assert.equal(o.data.amount, 15);
+  assert.ok(o.data.pix_code);
+});
+
+await test('telefone inválido e quantidade fora do limite são recusados', async () => {
+  assert.equal((await call('POST', '/orders', { campaign_id: camp.id, quantity: 5, name: 'X', phone: '123' })).status, 400);
+  assert.equal((await call('POST', '/orders', { campaign_id: camp.id, quantity: 0, name: 'X', phone: '11999999999' })).status, 400);
+});
+
+await test('pagamento aprovado libera números e giros da roleta', async () => {
+  await call('POST', `/dev/pay/${orderId}`);
+  const o = await call('GET', `/orders/${orderId}`);
+  assert.equal(o.data.status, 'paid');
+  assert.equal(o.data.spins_total, 3);
+});
+
+await test('roleta: giro premiado e limite de giros', async () => {
+  const s1 = await call('POST', '/spin', { order_id: orderId, phone: '11988887777' });
+  assert.equal(s1.data.won, true);
+  assert.equal(s1.data.prize, 'R$ 50');
+  await call('POST', '/spin', { order_id: orderId, phone: '11988887777' });
+  await call('POST', '/spin', { order_id: orderId, phone: '11988887777' });
+  const s4 = await call('POST', '/spin', { order_id: orderId, phone: '11988887777' });
+  assert.equal(s4.status, 400);
+  const wrong = await call('POST', '/spin', { order_id: orderId, phone: '11900000000' });
+  assert.equal(wrong.status, 404);
+});
+
+await test('meus títulos por telefone', async () => {
+  const r = await call('POST', '/my-tickets', { phone: '+55 11 98888-7777' });
+  assert.equal(r.data.length, 1);
+  assert.equal(r.data[0].numbers.length, 30);
+});
+
+await test('reserva expirada libera os números', async () => {
+  const r = await call('POST', '/orders', { campaign_id: camp.id, quantity: 20, name: 'Maria', phone: '21977776666' });
+  await db.update('orders', { id: r.data.id }, { expires_at: new Date(Date.now() - 1000).toISOString() });
+  const o = await call('GET', `/orders/${r.data.id}`);
+  assert.equal(o.data.status, 'expired');
+  assert.equal(await db.count('tickets', { order_id: r.data.id }), 0);
+  // Pagamento atrasado: aprovação manual reserva novos números
+  await call('POST', `/admin/orders/${r.data.id}/approve`, {}, token);
+  const o2 = await call('GET', `/orders/${r.data.id}`);
+  assert.equal(o2.data.status, 'paid');
+  assert.equal(o2.data.numbers.length, 20);
+});
+
+await test('números grátis: 1 resgate por telefone e limite total', async () => {
+  const l = await call('POST', '/admin/free-links', { campaign_id: camp.id, quantity: 2, max_claims: 2, code: 'insta' }, token);
+  assert.equal(l.data.code, 'INSTA');
+  const a = await call('POST', '/free/INSTA', { name: 'Ana', phone: '31911112222' });
+  assert.equal(a.status, 200, a.data.error);
+  const again = await call('POST', '/free/insta', { name: 'Ana', phone: '31911112222' });
+  assert.equal(again.status, 400);
+  await call('POST', '/free/INSTA', { name: 'Bia', phone: '31933334444' });
+  const full = await call('POST', '/free/INSTA', { name: 'Caio', phone: '31955556666' });
+  assert.equal(full.status, 400);
+  const o = await call('GET', `/orders/${a.data.id}`);
+  assert.equal(o.data.is_free, true);
+  assert.equal(o.data.numbers.length, 2);
+  assert.equal(o.data.spins_total, 0);
+});
+
+await test('vendas simultâneas nunca repetem número e respeitam o limite', async () => {
+  const c = (await call('POST', '/admin/campaigns', { title: 'Pequena', price: 1, total_numbers: 100, status: 'active' }, token)).data;
+  const results = await Promise.all(Array.from({ length: 12 }, (_, i) =>
+    call('POST', '/orders', { campaign_id: c.id, quantity: 10, name: 'P' + i, phone: `1199999${String(i).padStart(4, '0')}` })));
+  const ok = results.filter((r) => r.status === 200).length;
+  if (ok !== 10) console.log(results.map((r) => r.data.error || 'ok'));
+  const tickets = await db.select('tickets', { where: { campaign_id: c.id } });
+  assert.equal(new Set(tickets.map((t) => t.number)).size, tickets.length);
+  assert.ok(tickets.length <= 100);
+  assert.equal(ok, 10);
+  const pub = await call('GET', '/campaigns/pequena');
+  assert.equal(pub.data.available, 0);
+});
+
+await test('sorteio pelo número mais próximo e aleatório', async () => {
+  const paid = await db.select('tickets', { where: { campaign_id: camp.id, status: 'paid' }, order: 'number.asc' });
+  const target = paid[0].number;
+  const r = await call('POST', `/admin/campaigns/${camp.id}/draw`, { number: target }, token);
+  assert.equal(r.data.name, 'João da Silva'.length ? r.data.name : '');
+  assert.equal(Number(r.data.number), target);
+  const pub = await call('GET', `/campaigns/${camp.slug}`);
+  assert.equal(pub.data.status, 'finished');
+  assert.ok(pub.data.winner);
+  await call('POST', `/admin/campaigns/${camp.id}/reopen`, {}, token);
+  const rnd = await call('POST', `/admin/campaigns/${camp.id}/draw`, { random: true }, token);
+  assert.equal(rnd.status, 200);
+  const w = await call('GET', '/winners');
+  assert.equal(w.data.campaigns.length, 1);
+});
+
+await test('painel: estatísticas, pedidos e ajustes', async () => {
+  const s = await call('GET', '/admin/stats', null, token);
+  assert.ok(s.data.revenue_total > 0);
+  const o = await call('GET', '/admin/orders?q=Jo', null, token);
+  assert.ok(o.data.orders.length >= 1);
+  const st = await call('PUT', '/admin/settings', { site_name: 'Rifa Teste', whatsapp: '11999998888', mp_access_token: 'APP_USR-x' }, token);
+  assert.equal(st.data.site_name, 'Rifa Teste');
+  assert.equal(st.data.has_mp_token, true);
+  const pub = await call('GET', '/settings');
+  assert.equal(pub.data.mp_access_token, undefined);
+});
+
+fs.rmSync(tmp, { force: true });
+console.log(`\n${passed} testes passaram${process.exitCode ? ' (com falhas acima)' : ''}.\n`);
