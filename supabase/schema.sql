@@ -157,3 +157,10 @@ alter table free_claims     enable row level security;
 insert into storage.buckets (id, name, public)
 values ('imagens', 'imagens', true)
 on conflict (id) do update set public = true;
+
+-- Permissões para o servidor do site (chave service_role) usar a API REST.
+grant usage on schema public to service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+-- Ninguém acessa as tabelas direto pelo navegador.
+revoke all on all tables in schema public from anon, authenticated;
