@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Como funciona</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <main class="container" id="app"><div class="skeleton">Carregando…</div></main>
+  <script src="/assets/app.js"></script>
+  <script>
+    (async () => {
+      const s = await App.init();
+      const minutes = s.reserve_minutes || 15;
+      const wa = s.whatsapp ? `<a class="btn wa" style="margin-top:6px" target="_blank" rel="noopener" href="${App.waLink(s.whatsapp, 'Olá! Tenho uma dúvida sobre como participar.')}">💬 Tirar dúvida no WhatsApp</a>` : '';
+      App.$('#app').innerHTML = `
+        <article class="card legal">
+          <h1>Como participar</h1>
+          <p>Não precisa criar conta nem senha: seu <b>telefone</b> é o seu cadastro. É por ele que você vê seus números e é avisado se ganhar.</p>
+          <ol class="steps">
+            <li><b>Escolha a campanha</b><br>Na <a href="/">página inicial</a>, toque na campanha que você quer participar e leia a descrição e o regulamento.</li>
+            <li><b>Escolha quantos títulos quer</b><br>Toque em um dos pacotes (o escolhido fica em destaque) ou ajuste no <b>−</b> e <b>+</b>. O valor total aparece no botão.</li>
+            <li><b>Faça seu cadastro</b><br>Toque em <b>Quero participar</b>, informe seu <b>nome completo</b> e seu <b>WhatsApp com DDD</b>. Confira o número com atenção: é por ele que entramos em contato com os ganhadores.</li>
+            <li><b>Aceite os termos</b><br>Confirme que tem 18 anos ou mais e que leu os <a href="/termos">Termos de uso</a>. Toque em <b>Concluir reserva</b>.</li>
+            <li><b>Pague com Pix</b><br>Aparece um QR Code e um código <b>Pix Copia e Cola</b>. No app do seu banco, escolha <b>Pix → Pagar com QR Code</b> (ou <b>Pix Copia e Cola</b>), confira o valor e confirme. Você tem <b>${minutes} minutos</b> para pagar.</li>
+            <li><b>Pronto!</b><br>Em poucos segundos a página mostra <b>Pagamento aprovado</b> e seus números. Não precisa enviar comprovante.</li>
+          </ol>
+        </article>
+
+        <article class="card legal">
+          <h2>🎟️ Onde vejo meus números?</h2>
+          <p>Em <a href="/meus-titulos">Meus títulos</a>: digite o telefone usado na compra. Lá aparecem todas as suas participações.</p>
+          <h2>🎯 Como funciona a roleta?</h2>
+          <p>Em algumas campanhas, a cada certa quantidade de títulos você ganha giros na roleta, com prêmios na hora. Depois de pagar, gire em <a href="/meus-titulos">Meus títulos</a>.</p>
+          <h2>🏆 E os títulos premiados?</h2>
+          <p>Alguns números dão prêmio na hora para quem comprar. A lista aparece na página da campanha, com o nome de quem já ganhou.</p>
+          <h2>🎁 Números grátis</h2>
+          <p>Às vezes divulgamos links de números grátis. Basta abrir o link, informar nome e telefone e aceitar os termos. Vale um resgate por telefone.</p>
+          <h2>📅 Como é o sorteio?</h2>
+          <p>A data e a forma do sorteio estão na página de cada campanha. O ganhador aparece em <a href="/ganhadores">Ganhadores</a> e é avisado pelo WhatsApp.</p>
+        </article>
+
+        <article class="card legal faq">
+          <h2>Dúvidas frequentes</h2>
+          <details><summary>Paguei e não apareceu como aprovado. E agora?</summary>
+            <p>Normalmente a confirmação leva segundos. Atualize a página do pedido ou veja em <a href="/meus-titulos">Meus títulos</a>. Se continuar pendente depois de alguns minutos, fale conosco com o comprovante. Veja a <a href="/reembolso">Política de reembolso</a>.</p></details>
+          <details><summary>Posso escolher meus números?</summary>
+            <p>Não. Os números são sorteados automaticamente pelo sistema, garantindo que nunca se repitam.</p></details>
+          <details><summary>O tempo para pagar acabou. Perdi meus números?</summary>
+            <p>Sim, a reserva expira e os números voltam a ficar disponíveis. Basta fazer um novo pedido.</p></details>
+          <details><summary>Posso pagar com cartão ou boleto?</summary>
+            <p>No momento, só aceitamos Pix, que é confirmado na hora.</p></details>
+          <details><summary>Meus dados estão seguros?</summary>
+            <p>Pedimos só nome e telefone. O pagamento é feito pelo Mercado Pago e não vemos dados do seu banco. Veja a <a href="/privacidade">Política de privacidade</a>.</p></details>
+          <details><summary>Quem pode participar?</summary>
+            <p>Somente maiores de 18 anos.</p></details>
+          ${wa}
+        </article>`;
+    })();
+  </script>
+</body>
+</html>

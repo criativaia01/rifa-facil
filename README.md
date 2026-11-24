@@ -10,7 +10,9 @@ Sistema completo de rifas online com:
 - **Números grátis**: links promocionais em que cada telefone resgata números sem pagar.
 - **WhatsApp**: botão flutuante, gerador de link para qualquer número e atalho para falar com cada comprador.
 - **Painel do dono**: campanhas, fotos, pedidos, sorteio, aparência (logo e cores) e configurações. Funciona no celular.
-- **Páginas públicas**: campanhas, meus títulos, ganhadores e política de privacidade.
+- **Páginas públicas**: campanhas, meus títulos, ganhadores e "Como funciona" (passo a passo de cadastro e pagamento, com perguntas frequentes).
+- **Regularização**: termos de uso, política de privacidade (LGPD), reembolso e cookies já prontos, aviso de cookies, aceite dos termos e confirmação de maioridade na compra, dados do responsável no rodapé e recursos de acessibilidade (navegação por teclado, textos alternativos, contraste).
+- **Modo de teste**: Pix simulado para testar tudo sem cobrar ninguém, com um botão para apagar as compras de teste depois.
 
 Não precisa instalar nada para rodar: o projeto não usa bibliotecas externas.
 
@@ -60,6 +62,7 @@ Você vai usar três serviços com plano gratuito: **GitHub** (guarda o código)
    - A conta precisa ter uma **chave Pix cadastrada**.
 3. Em **Campanhas → Nova campanha**: fotos, título, preço, quantidade de números, pacotes, roleta e títulos premiados. Mude o status para **Ativa**.
 4. Em **Grátis**: crie links de números grátis e compartilhe.
+5. Para testar sem cobrar: **Ajustes → Modo de teste**. Depois de testar, desligue o modo e clique em **Apagar compras de teste**.
 
 ### 5. Domínio próprio (opcional)
 

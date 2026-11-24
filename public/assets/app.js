@@ -52,38 +52,69 @@ const App = (() => {
   }
 
   function renderShell(s) {
+    const skip = document.createElement('a');
+    skip.className = 'skip-link';
+    skip.href = '#app';
+    skip.textContent = 'Pular para o conteúdo';
+    const top = [skip];
+    if (s.test_mode) {
+      const t = document.createElement('div');
+      t.className = 'test-banner';
+      t.setAttribute('role', 'status');
+      t.textContent = '⚠️ MODO DE TESTE: os pagamentos são simulados e nenhuma compra é real.';
+      top.push(t);
+    }
+
     const header = document.createElement('header');
     header.className = 'header';
     header.innerHTML = `
       <div class="container">
-        <a class="brand" href="/">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="${esc(s.site_name)}">` : esc(s.site_name)}</a>
-        <button class="menu-btn" aria-label="Menu" id="menuBtn">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+        <a class="brand" href="/" aria-label="${esc(s.site_name)} - página inicial">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="${esc(s.site_name)}">` : esc(s.site_name)}</a>
+        <button class="menu-btn" aria-label="Abrir menu" aria-expanded="false" aria-controls="siteMenu" id="menuBtn">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
         </button>
       </div>`;
-    document.body.prepend(header);
+    top.push(header);
+    document.body.prepend(...top);
 
     const drawer = document.createElement('div');
     drawer.className = 'drawer';
     drawer.innerHTML = `
       <div class="shade"></div>
-      <nav>
+      <nav id="siteMenu" aria-label="Menu principal">
         <h3>Menu</h3>
         <a href="/">🏠 Campanhas</a>
         <a href="/meus-titulos">🎟️ Meus títulos</a>
+        <a href="/como-funciona">❓ Como funciona</a>
         <a href="/ganhadores">🏆 Ganhadores</a>
         ${s.whatsapp ? `<a href="${waLink(s.whatsapp, s.whatsapp_message)}" target="_blank" rel="noopener">💬 Falar no WhatsApp</a>` : ''}
         ${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram.replace(/^@/, ''))}" target="_blank" rel="noopener">📸 Instagram</a>` : ''}
       </nav>`;
     document.body.appendChild(drawer);
-    $('#menuBtn').onclick = () => drawer.classList.add('open');
-    $('.shade', drawer).onclick = () => drawer.classList.remove('open');
+    const menuBtn = $('#menuBtn');
+    const openMenu = (on) => {
+      drawer.classList.toggle('open', on);
+      menuBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) { const first = drawer.querySelector('a'); first && first.focus(); } else menuBtn.focus();
+    };
+    menuBtn.onclick = () => openMenu(true);
+    $('.shade', drawer).onclick = () => openMenu(false);
 
+    const company = [s.company_name, s.company_document, s.company_city].filter(Boolean).map(esc).join(' · ');
     const footer = document.createElement('footer');
     footer.className = 'footer';
     footer.innerHTML = `
+      ${company ? `<p>${company}</p>` : ''}
+      ${s.contact_email ? `<p>Contato: <a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a></p>` : ''}
       ${s.footer_text ? `<p>${esc(s.footer_text)}</p>` : ''}
-      <p><a href="/privacidade">Política de Privacidade</a></p>
+      <nav class="footer-links" aria-label="Informações legais">
+        <a href="/como-funciona">Como funciona</a>
+        <a href="/termos">Termos de uso</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="/reembolso">Reembolso</a>
+        <a href="/cookies">Cookies</a>
+      </nav>
+      <p>🔞 Proibida a participação de menores de 18 anos.</p>
       <p>© ${new Date().getFullYear()} ${esc(s.site_name)}</p>`;
     document.body.appendChild(footer);
 
@@ -97,6 +128,35 @@ const App = (() => {
       wa.innerHTML = WA_ICON;
       document.body.appendChild(wa);
     }
+
+    // Aviso de cookies: o site só usa armazenamento essencial (sem rastreamento).
+    let seen = false;
+    try { seen = localStorage.getItem('cookieNotice') === '1'; } catch {}
+    if (!seen) {
+      const c = document.createElement('div');
+      c.className = 'cookie-bar';
+      c.setAttribute('role', 'region');
+      c.setAttribute('aria-label', 'Aviso de cookies');
+      c.innerHTML = `<p>🍪 Usamos só o essencial para o site funcionar, sem rastreamento. <a href="/cookies">Saiba mais</a></p>
+        <button class="btn sm" type="button">Entendi</button>`;
+      c.querySelector('button').onclick = () => { try { localStorage.setItem('cookieNotice', '1'); } catch {} c.remove(); };
+      document.body.appendChild(c);
+    }
+
+    // Tecla Esc fecha menu e janelas.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (drawer.classList.contains('open')) openMenu(false);
+      document.querySelectorAll('.modal.open').forEach((m) => m.classList.remove('open'));
+    });
+  }
+
+  // Caixa de aceite usada nos formulários de compra e números grátis.
+  function consentHtml(id) {
+    return `<label class="check consent" for="${id}">
+      <input type="checkbox" id="${id}" required>
+      <span>Tenho 18 anos ou mais e li e aceito os <a href="/termos" target="_blank">Termos de uso</a>, a <a href="/privacidade" target="_blank">Política de privacidade</a> e a <a href="/reembolso" target="_blank">Política de reembolso</a>.</span>
+    </label>`;
   }
 
   async function init() {
@@ -168,5 +228,5 @@ const App = (() => {
     };
   }
 
-  return { api, esc, brl, num, $, toast, maskPhone, waLink, init, countdown, copy, drawWheel, get settings() { return settings; } };
+  return { api, esc, brl, num, $, consentHtml, toast, maskPhone, waLink, init, countdown, copy, drawWheel, get settings() { return settings; } };
 })();

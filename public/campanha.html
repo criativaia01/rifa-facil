@@ -11,9 +11,9 @@
 
   <div class="modal" id="checkout">
     <div class="shade" data-close></div>
-    <div class="box">
+    <div class="box" role="dialog" aria-modal="true" aria-labelledby="ckTitle">
       <button class="close" data-close aria-label="Fechar">×</button>
-      <h3 style="margin-top:0">Finalizar pedido</h3>
+      <h3 style="margin-top:0" id="ckTitle">Finalizar pedido</h3>
       <div class="notice" id="ckSummary"></div>
       <form id="ckForm">
         <label class="lbl" for="ckName">Nome completo</label>
@@ -23,7 +23,9 @@
         <p class="small" style="color:#fca5a5;font-weight:700;margin:6px 0 0">IMPORTANTE: digite seu número corretamente!</p>
         <label class="lbl" for="ckEmail">E-mail <span class="muted">(opcional, para o comprovante)</span></label>
         <input class="input" id="ckEmail" type="email" autocomplete="email" placeholder="voce@email.com">
-        <button class="btn" style="margin-top:16px" id="ckBtn">Concluir reserva ➜</button>
+        <div id="ckConsent"></div>
+        <button class="btn" style="margin-top:12px" id="ckBtn">Concluir reserva ➜</button>
+        <p class="small muted center" style="margin:10px 0 0">Pagamento via Pix. <a href="/como-funciona" target="_blank">Como funciona?</a></p>
       </form>
     </div>
   </div>
@@ -45,14 +47,15 @@
 
       const min = c.min_qty || 1;
       const max = Math.min(c.max_qty || 100000, c.available);
-      let qty = Math.max(min, Math.min(c.packages[0] ? c.packages[0].qty : min, max || min));
+      const startPkg = c.packages.find((p) => p.popular) || c.packages[0];
+      let qty = Math.max(min, Math.min(startPkg ? startPkg.qty : min, max || min));
       const active = c.status === 'active' && c.available > 0;
       const statusBadge = { active: '', paused: '<span class="badge warn">Pausada</span>', finished: '<span class="badge">Finalizada</span>' }[c.status] || '';
       const images = c.images.length ? c.images : [''];
 
       app.innerHTML = `
         <div class="hero">
-          <div class="slides" id="slides">${images.map((src) => src ? `<img src="${App.esc(src)}" alt="">` : '<div style="min-width:100%;background:#000"></div>').join('')}</div>
+          <div class="slides" id="slides">${images.map((src, i) => src ? `<img src="${App.esc(src)}" alt="${App.esc(c.title)} - foto ${i + 1} de ${images.length}"${i ? ' loading="lazy"' : ''}>` : '<div style="min-width:100%;background:#000"></div>').join('')}</div>
           ${images.length > 1 ? `<button class="nav prev" id="prev" aria-label="Anterior">‹</button><button class="nav next" id="next" aria-label="Próxima">›</button>
             <div class="dots">${images.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}
           <div class="shade">
@@ -82,9 +85,9 @@
           ${active ? `
           <p class="center small" style="margin:8px 0 0">Quanto mais títulos, mais chances de ganhar!</p>
           ${c.packages.length ? `<div class="packages">${c.packages.map((p) => `
-            <button class="pkg ${p.popular ? 'popular' : ''}" data-add="${p.qty}">
+            <button type="button" class="pkg ${p.popular ? 'popular' : ''}" data-add="${p.qty}" aria-label="Escolher ${App.num(p.qty)} títulos${p.popular ? ' (mais popular)' : ''}">
               ${p.popular ? '<span class="tag">Mais popular</span>' : ''}
-              <div class="q">+${App.num(p.qty)}</div><div class="s">Selecionar</div>
+              <div class="q">${App.num(p.qty)}</div><div class="s">Selecionar</div>
             </button>`).join('')}</div>` : '<div style="height:10px"></div>'}
           <div class="buy-row">
             <div class="qty">
@@ -94,7 +97,7 @@
             </div>
             <button class="btn buy-btn" id="buy">Quero participar<small id="total"></small></button>
           </div>
-          <p class="center small muted" style="margin:8px 0 0">Mínimo ${App.num(min)} · ${App.num(c.available)} disponíveis</p>
+          <p class="center small muted" style="margin:8px 0 0">Mínimo ${App.num(min)} · ${App.num(c.available)} disponíveis · <a href="/como-funciona">Como participar e pagar</a></p>
           ` : `<div class="empty">${c.status === 'finished' ? 'Esta campanha foi finalizada.' : c.status === 'paused' ? 'Vendas pausadas no momento.' : 'Todos os números foram vendidos!'}</div>`}
 
           ${c.description ? `
@@ -176,24 +179,25 @@
       // Quantidade
       const qtyInput = App.$('#qty');
       const total = App.$('#total');
+      const pkgButtons = [...document.querySelectorAll('[data-add]')];
+      // Pinta de vermelho só o pacote escolhido (o selo "Mais popular" continua só em cima).
+      const markSelected = () => pkgButtons.forEach((b) => {
+        const on = parseInt(b.dataset.add, 10) === qty;
+        b.classList.toggle('selected', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.querySelector('.s').textContent = on ? 'Selecionado' : 'Selecionar';
+      });
       const setQty = (n) => {
         qty = Math.max(min, Math.min(Number.isFinite(n) ? n : min, max));
         qtyInput.value = qty;
         total.textContent = App.brl(qty * c.price);
+        markSelected();
       };
       setQty(qty);
       App.$('#minus').onclick = () => setQty(qty - 1);
       App.$('#plus').onclick = () => setQty(qty + 1);
       qtyInput.onchange = () => setQty(parseInt(qtyInput.value.replace(/\D/g, ''), 10));
-      document.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
-        // Cada clique soma a quantidade do pacote (ex.: +10, +50).
-        setQty((touched ? qty : 0) + parseInt(b.dataset.add, 10));
-        touched = true;
-      });
-      let touched = false;
-      App.$('#minus').addEventListener('click', () => { touched = true; });
-      App.$('#plus').addEventListener('click', () => { touched = true; });
-      qtyInput.addEventListener('change', () => { touched = true; });
+      pkgButtons.forEach((b) => b.onclick = () => setQty(parseInt(b.dataset.add, 10)));
 
       // Checkout
       const modal = App.$('#checkout');
@@ -204,18 +208,20 @@
         if (saved.name) App.$('#ckName').value = saved.name;
         if (saved.phone) { phone.value = saved.phone; phone.dispatchEvent(new Event('input')); }
       } catch {}
+      App.$('#ckConsent').innerHTML = App.consentHtml('ckAccept');
       modal.querySelectorAll('[data-close]').forEach((el) => el.onclick = () => modal.classList.remove('open'));
       App.$('#buy').onclick = () => {
         setQty(parseInt(qtyInput.value, 10));
         App.$('#ckSummary').innerHTML = `Você está adquirindo <b>${App.num(qty)} título${qty > 1 ? 's' : ''}</b> da campanha <b>${App.esc(c.title)}</b> por <b>${App.brl(qty * c.price)}</b>.`;
         modal.classList.add('open');
+        App.$('#ckName').focus();
       };
       App.$('#ckForm').onsubmit = async (e) => {
         e.preventDefault();
         const btn = App.$('#ckBtn');
         btn.disabled = true;
         btn.textContent = 'Gerando Pix…';
-        const body = { campaign_id: c.id, quantity: qty, name: App.$('#ckName').value, phone: phone.value, email: App.$('#ckEmail').value };
+        const body = { campaign_id: c.id, quantity: qty, name: App.$('#ckName').value, phone: phone.value, email: App.$('#ckEmail').value, accept_terms: App.$('#ckAccept').checked };
         try {
           const { id } = await App.api('/orders', { method: 'POST', body });
           try { localStorage.setItem('buyer', JSON.stringify({ name: body.name, phone: body.phone })); } catch {}

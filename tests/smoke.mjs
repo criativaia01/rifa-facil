@@ -15,6 +15,7 @@ const { default: handler } = await import('../lib/router.js');
 const db = (await import('../lib/db.js')).default;
 
 async function call(method, url, body, token) {
+  if (body && method === 'POST' && /^\/(orders|free\/)/.test(url) && body.accept_terms === undefined) body = { ...body, accept_terms: true };
   const req = Readable.from(body ? [Buffer.from(JSON.stringify(body))] : []);
   req.method = method;
   req.url = '/api' + url;
@@ -82,6 +83,11 @@ await test('compra gera Pix e reserva números únicos', async () => {
 await test('telefone inválido e quantidade fora do limite são recusados', async () => {
   assert.equal((await call('POST', '/orders', { campaign_id: camp.id, quantity: 5, name: 'X', phone: '123' })).status, 400);
   assert.equal((await call('POST', '/orders', { campaign_id: camp.id, quantity: 0, name: 'X', phone: '11999999999' })).status, 400);
+});
+
+await test('sem aceitar os termos a compra é recusada', async () => {
+  const r = await call('POST', '/orders', { campaign_id: camp.id, quantity: 5, name: 'X', phone: '11999990000', accept_terms: false });
+  assert.equal(r.status, 400);
 });
 
 await test('pagamento aprovado libera números e giros da roleta', async () => {
@@ -178,6 +184,30 @@ await test('painel: estatísticas, pedidos e ajustes', async () => {
   assert.equal(st.data.has_mp_token, true);
   const pub = await call('GET', '/settings');
   assert.equal(pub.data.mp_access_token, undefined);
+});
+
+await test('modo de teste: Pix simulado e limpeza dos testes', async () => {
+  await call('PUT', '/admin/settings', { test_mode: true }, token);
+  const c = (await call('POST', '/admin/campaigns', { title: 'Teste modo', price: 1, total_numbers: 100, status: 'active', roulette_every: 1, roulette_prizes: [{ label: 'Brinde', quantity: 5, chance: 100 }] }, token)).data;
+  const o = await call('POST', '/orders', { campaign_id: c.id, quantity: 2, name: 'Teste', phone: '11955554444' });
+  const view = await call('GET', `/orders/${o.data.id}`);
+  assert.equal(view.data.mock, true);
+  await call('POST', `/dev/pay/${o.data.id}`);
+  await call('POST', '/spin', { order_id: o.data.id, phone: '11955554444' });
+  const before = (await call('GET', `/admin/campaigns/${c.id}`, null, token)).data.roulette_prizes[0].remaining;
+  assert.equal(before, 4);
+  const r = await call('POST', '/admin/test-data/clear', {}, token);
+  assert.ok(r.data.orders >= 1);
+  const after = (await call('GET', `/admin/campaigns/${c.id}`, null, token)).data;
+  assert.equal(after.roulette_prizes[0].remaining, 5);
+  assert.equal(after.counts.paid, 0);
+  await call('PUT', '/admin/settings', { test_mode: false, remove_mp_token: true }, token);
+  const o2 = await call('POST', '/orders', { campaign_id: c.id, quantity: 1, name: 'Teste', phone: '11955553333' });
+  assert.equal(o2.status, 200);
+  process.env.VERCEL = '1'; // simula o site publicado
+  const denied = await call('POST', `/dev/pay/${o2.data.id}`);
+  delete process.env.VERCEL;
+  assert.equal(denied.status, 403);
 });
 
 fs.rmSync(tmp, { force: true });

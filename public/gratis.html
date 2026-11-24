@@ -23,7 +23,7 @@
       }
       const c = info.campaign;
       app.innerHTML = `
-        ${c.images[0] ? `<div class="hero"><img src="${App.esc(c.images[0])}" alt="" style="width:100%;height:100%;object-fit:cover"><div class="shade"><h1>${App.esc(c.title)}</h1></div></div>` : ''}
+        ${c.images[0] ? `<div class="hero"><img src="${App.esc(c.images[0])}" alt="${App.esc(c.title)}" style="width:100%;height:100%;object-fit:cover"><div class="shade"><h1>${App.esc(c.title)}</h1></div></div>` : ''}
         <div class="card center">
           <div style="font-size:40px">🎁</div>
           <h2>${App.esc(info.title)}</h2>
@@ -38,6 +38,7 @@
             <label class="lbl" for="phone">Telefone (WhatsApp)</label>
             <div class="phone-wrap"><span>+55</span><input class="input" id="phone" type="tel" inputmode="numeric" required placeholder="(99) 99999-9999"></div>
             <p class="small muted">Um resgate por telefone.</p>
+            ${App.consentHtml('frAccept')}
             <button class="btn" id="btn" style="margin-top:8px">Pegar meus números grátis</button>
           </form>
         </div>` : '<div class="empty">Esta promoção foi encerrada ou os números grátis acabaram.</div>'}
@@ -50,7 +51,7 @@
         const btn = App.$('#btn');
         btn.disabled = true;
         try {
-          const body = { name: App.$('#name').value, phone: phone.value };
+          const body = { name: App.$('#name').value, phone: phone.value, accept_terms: App.$('#frAccept').checked };
           const { id } = await App.api('/free/' + encodeURIComponent(code), { method: 'POST', body });
           try { localStorage.setItem('buyer', JSON.stringify(body)); } catch {}
           location.href = '/pedido/' + id;

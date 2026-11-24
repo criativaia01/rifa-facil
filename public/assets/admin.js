@@ -96,7 +96,19 @@
   async function dash() {
     const [s, health] = await Promise.all([api('/admin/stats'), api('/admin/health')]);
     view.innerHTML = `
-      ${!health.mercado_pago ? `<div class="card notice">⚠️ O Pix automático ainda não está configurado. Vá em <b>Ajustes</b> e cole o Access Token do Mercado Pago.${health.database.includes('teste') ? ' (No modo de teste o Pix é simulado.)' : ''}</div>` : ''}
+      ${health.test_mode ? `<div class="card notice">🧪 <b>Modo de teste ligado:</b> as compras não cobram nada. Quando terminar, desligue em <b>Ajustes</b> e apague as compras de teste.</div>` : ''}
+      ${!health.mercado_pago && !health.test_mode ? `<div class="card notice">⚠️ O Pix automático ainda não está configurado, então ninguém consegue comprar. Vá em <b>Ajustes</b> e cole o Access Token do Mercado Pago, ou ligue o <b>modo de teste</b> para testar.</div>` : ''}
+      <details class="card" ${s.campaigns.length ? '' : 'open'}>
+        <summary style="cursor:pointer;font-weight:700">🚀 Guia rápido: deixe seu site pronto</summary>
+        <ol class="help" style="font-size:14px;line-height:1.7;padding-left:18px;margin-top:10px">
+          <li><b>Ajustes:</b> nome do site, logo, cores, WhatsApp e seus dados (nome/CPF ou CNPJ, cidade, e-mail).</li>
+          <li><b>Ajustes → Modo de teste:</b> ligue para testar sem cobrar.</li>
+          <li><b>Campanhas → + Nova campanha:</b> fotos, título, preço, total de números, pacotes. Status <b>Ativa</b>.</li>
+          <li><b>Teste:</b> abra o site, compre, toque em "Simular pagamento", veja em "Meus títulos" e gire a roleta.</li>
+          <li><b>Ajustes → Mercado Pago:</b> cole o Access Token (o passo a passo está lá).</li>
+          <li><b>Desligue o modo de teste</b> e clique em "Apagar compras de teste". Pronto para vender!</li>
+        </ol>
+      </details>
       <div class="stats">
         <div class="stat"><div class="k">Vendido hoje</div><div class="v">${brl(s.revenue_today)}</div></div>
         <div class="stat"><div class="k">Vendido total</div><div class="v">${brl(s.revenue_total)}</div></div>
@@ -183,7 +195,7 @@
       <form id="cform">
       <div class="card">
         <h3>📸 Fotos</h3>
-        <p class="help">A primeira foto é a capa. Use as setas para mudar a ordem.</p>
+        <p class="help">A primeira foto é a capa. Use as setas para mudar a ordem. Use só fotos suas ou que você tenha permissão para usar.</p>
         <div class="thumbs" id="thumbs"></div>
         <input type="file" id="imgFile" accept="image/*" multiple class="hidden">
       </div>
@@ -544,19 +556,52 @@
           <div><label class="lbl">Instagram</label><input class="input" name="instagram" value="${esc(s.instagram)}" placeholder="@seuperfil"></div>
         </div>
         <label class="lbl">Mensagem automática do WhatsApp</label><input class="input" name="whatsapp_message" value="${esc(s.whatsapp_message)}">
-        <label class="lbl">Texto do rodapé</label><input class="input" name="footer_text" value="${esc(s.footer_text)}" placeholder="Ex.: CNPJ, cidade, autorização…">
-        <label class="lbl">Política de privacidade</label><textarea class="input" name="privacy_text" rows="4" placeholder="Deixe vazio para usar o texto padrão">${esc(s.privacy_text)}</textarea>
+        <label class="lbl">Texto do rodapé</label><input class="input" name="footer_text" value="${esc(s.footer_text)}" placeholder="Ex.: autorização, horário de atendimento…">
+      </div>
+      <div class="card">
+        <h3>🏢 Dados do responsável</h3>
+        <p class="help">Aparecem no rodapé e nas páginas de termos e privacidade. Mostrar quem é o responsável passa confiança e é exigido pelo Código de Defesa do Consumidor.</p>
+        <div class="grid2">
+          <div><label class="lbl">Nome ou razão social</label><input class="input" name="company_name" value="${esc(s.company_name)}" placeholder="Ex.: João Silva ME"></div>
+          <div><label class="lbl">CPF ou CNPJ</label><input class="input" name="company_document" value="${esc(s.company_document)}" placeholder="Ex.: CNPJ 00.000.000/0001-00"></div>
+          <div><label class="lbl">Cidade / UF</label><input class="input" name="company_city" value="${esc(s.company_city)}" placeholder="Ex.: Belém - PA"></div>
+          <div><label class="lbl">E-mail de contato</label><input class="input" name="contact_email" type="email" value="${esc(s.contact_email)}" placeholder="contato@seusite.com.br"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📜 Textos legais</h3>
+        <p class="help">O site já vem com <a href="/termos" target="_blank">Termos de uso</a>, <a href="/privacidade" target="_blank">Privacidade</a>, <a href="/reembolso" target="_blank">Reembolso</a> e <a href="/cookies" target="_blank">Cookies</a> prontos, preenchidos com os seus dados acima. Só escreva aqui se quiser trocar o texto inteiro. Os modelos são gerais: peça a um advogado para revisar.</p>
+        <label class="lbl">Termos de uso (opcional)</label><textarea class="input" name="terms_text" rows="3" placeholder="Vazio = usar o texto padrão">${esc(s.terms_text)}</textarea>
+        <label class="lbl">Política de privacidade (opcional)</label><textarea class="input" name="privacy_text" rows="3" placeholder="Vazio = usar o texto padrão">${esc(s.privacy_text)}</textarea>
+        <label class="lbl">Política de reembolso (opcional)</label><textarea class="input" name="refund_text" rows="3" placeholder="Vazio = usar o texto padrão">${esc(s.refund_text)}</textarea>
       </div>
       <div class="card">
         <h3>💳 Pix automático (Mercado Pago)</h3>
         <p>Status: ${s.has_mp_token ? '<span class="badge ok">Configurado</span>' : '<span class="badge warn">Não configurado</span>'}</p>
+        <details class="collapse" ${s.has_mp_token ? '' : 'open'} style="margin:8px 0">
+          <summary style="text-align:left">📘 Passo a passo para pegar o token</summary>
+          <ol class="help" style="font-size:13px;line-height:1.6;padding-left:18px">
+            <li>Tenha uma conta no <b>Mercado Pago</b> (de preferência conta empresa) com uma <b>chave Pix cadastrada</b>.</li>
+            <li>No computador, acesse <b>mercadopago.com.br/developers</b>, clique em <b>Entrar</b> e depois em <b>Suas integrações → Criar aplicação</b>. O Mercado Pago pode pedir uma verificação de identidade.</li>
+            <li>Dê um nome (ex.: o nome do seu site) e escolha: <b>Pagamentos online</b> → loja desenvolvida <b>por conta própria</b> → <b>Checkouts</b> → <b>Checkout Transparente</b>. Confirme.</li>
+            <li>Na aplicação, abra <b>Dados da integração → Produção → Credenciais de produção</b>. Na primeira vez, informe o ramo do negócio e o endereço deste site para ativar.</li>
+            <li>Copie o <b>Access Token</b> (começa com <code>APP_USR-</code>) e cole no campo abaixo. Clique em <b>Salvar ajustes</b>.</li>
+            <li>Faça uma compra de <b>R$ 1</b> para testar. O dinheiro cai na sua conta do Mercado Pago.</li>
+          </ol>
+        </details>
         <label class="lbl">Access Token de produção</label>
         <input class="input" name="mp_access_token" type="password" autocomplete="off" placeholder="${s.has_mp_token ? '•••••••• (deixe vazio para manter)' : 'APP_USR-...'}">
-        <div class="help">No Mercado Pago: Seu negócio → Configurações → Credenciais (ou mercadopago.com.br/developers → Suas integrações → Credenciais de produção). Copie o <b>Access Token</b>.</div>
         ${s.has_mp_token ? '<label class="check"><input type="checkbox" name="remove_mp_token"> Remover token salvo</label>' : ''}
         <label class="lbl">Minutos para pagar o Pix</label><input class="input" name="reserve_minutes" type="number" min="5" max="1440" value="${s.reserve_minutes}">
         <div class="help">Depois desse tempo, os números reservados e não pagos voltam a ficar disponíveis.</div>
         <div class="help" style="margin-top:10px">Endereço de aviso (webhook), já enviado automaticamente em cada Pix: <code>${esc(location.origin)}/api/webhook/mercadopago</code></div>
+      </div>
+      <div class="card" style="border:2px solid ${s.test_mode ? '#f59e0b' : 'transparent'}">
+        <h3>🧪 Modo de teste</h3>
+        <label class="check"><input type="checkbox" name="test_mode" ${s.test_mode ? 'checked' : ''}> Ligar modo de teste (Pix simulado)</label>
+        <div class="help">Com o modo de teste ligado, as compras <b>não cobram nada</b>: na tela do Pix aparece o botão "Simular pagamento". Uma faixa amarela avisa os visitantes. Use para testar compra, roleta e números grátis.</div>
+        <div class="help" style="margin-top:6px"><b>Depois de testar:</b> desligue o modo e clique em "Apagar compras de teste" para liberar os números usados.</div>
+        <button type="button" class="btn ghost sm" id="clearTest" style="margin-top:10px">🧹 Apagar compras de teste</button>
       </div>
       <div class="sticky-save"><button class="btn" id="saveS">💾 Salvar ajustes</button></div>
       </form>
@@ -578,9 +623,17 @@
       f.logo_url = logo;
       f.whatsapp = (f.whatsapp || '').replace(/\D/g, '');
       f.remove_mp_token = !!f.remove_mp_token;
+      f.test_mode = !!f.test_mode;
       try { await api('/admin/settings', { method: 'PUT', body: f }); toast('Ajustes salvos!'); go('settings'); } catch (err) { toast(err.message, true); }
     };
     $('#logout').onclick = (e) => { e.preventDefault(); logout(); };
+    $('#clearTest').onclick = async () => {
+      if (!confirm('Apagar todas as compras feitas com Pix simulado? Os números delas voltam a ficar disponíveis. Compras reais não são afetadas.')) return;
+      try {
+        const r = await api('/admin/test-data/clear', { method: 'POST' });
+        toast(`${r.orders} compra(s) de teste apagada(s).`);
+      } catch (e) { toast(e.message, true); }
+    };
   }
 
   function start() {

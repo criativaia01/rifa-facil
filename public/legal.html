@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Informações legais</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <main class="container" id="app"><div class="skeleton">Carregando…</div></main>
+  <script src="/assets/app.js"></script>
+  <script>
+    (async () => {
+      const s = await App.init();
+      const app = App.$('#app');
+      const page = location.pathname.replace(/\/+$/, '').split('/').pop() || 'termos';
+      const esc = App.esc;
+      const owner = esc(s.company_name || s.site_name);
+      const doc = s.company_document ? ` (${esc(s.company_document)})` : '';
+      const contact = [
+        s.whatsapp ? `WhatsApp <a href="${App.waLink(s.whatsapp)}" target="_blank" rel="noopener">${esc(s.whatsapp)}</a>` : '',
+        s.contact_email ? `e-mail <a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : '',
+      ].filter(Boolean).join(' ou ') || 'os canais informados no site';
+      const minutes = s.reserve_minutes || 15;
+      const custom = { termos: s.terms_text, privacidade: s.privacy_text, reembolso: s.refund_text }[page];
+
+      const pages = {
+        termos: ['Termos de uso', `
+          <p>Estes termos valem para quem usa o site <b>${esc(s.site_name)}</b>, mantido por <b>${owner}</b>${doc}. Ao participar de uma campanha, você concorda com eles.</p>
+          <h2>1. Quem pode participar</h2>
+          <p>Somente pessoas com <b>18 anos ou mais</b>, com dados verdadeiros. Participações de menores ou com dados falsos podem ser canceladas.</p>
+          <h2>2. Como funciona a participação</h2>
+          <ul>
+            <li>Você escolhe a quantidade de títulos, informa nome e telefone e paga via Pix.</li>
+            <li>Os números são <b>sorteados automaticamente</b> pelo sistema; não é possível escolher números.</li>
+            <li>Os números ficam reservados por <b>${minutes} minutos</b>. Sem pagamento nesse prazo, a reserva é cancelada e os números voltam a ficar disponíveis.</li>
+            <li>A participação só vale depois que o pagamento é confirmado.</li>
+          </ul>
+          <h2>3. Sorteio e prêmios</h2>
+          <p>A data, a forma do sorteio e os prêmios estão descritos no regulamento de cada campanha. O resultado é divulgado na página da campanha e em "Ganhadores". O ganhador é contatado pelo telefone informado na compra.</p>
+          <h2>4. Prêmios instantâneos e números grátis</h2>
+          <p>Quando a campanha tiver roleta, títulos premiados ou números grátis, as regras e a quantidade de prêmios aparecem na página da campanha. Números grátis são limitados a um resgate por telefone em cada promoção.</p>
+          <h2>5. Responsabilidades</h2>
+          <p>O organizador é responsável pela realização dos sorteios, pela entrega dos prêmios e pela regularidade das campanhas perante a lei. O participante é responsável pela veracidade dos dados que informa.</p>
+          <h2>6. Contato</h2>
+          <p>Dúvidas: ${contact}.</p>`],
+        privacidade: ['Política de privacidade', `
+          <p>Esta política explica como <b>${owner}</b>${doc} trata seus dados no site <b>${esc(s.site_name)}</b>, conforme a Lei Geral de Proteção de Dados (LGPD).</p>
+          <h2>Dados que coletamos</h2>
+          <ul>
+            <li><b>Nome e telefone</b>: para registrar sua participação, mostrar seus números e falar com você se ganhar.</li>
+            <li><b>E-mail (opcional)</b>: para o comprovante de pagamento.</li>
+          </ul>
+          <p>Coletamos só o necessário. Não pedimos CPF, endereço ou dados bancários.</p>
+          <h2>Pagamentos</h2>
+          <p>Os pagamentos via Pix são processados pelo Mercado Pago. Não recebemos nem guardamos dados do seu banco.</p>
+          <h2>Divulgação de ganhadores</h2>
+          <p>Para dar transparência aos sorteios, mostramos no site apenas o <b>primeiro nome (abreviado)</b> e o número dos ganhadores. Seu telefone nunca é exibido publicamente.</p>
+          <h2>Compartilhamento</h2>
+          <p>Não vendemos seus dados. Eles só são compartilhados com os serviços necessários para o site funcionar (hospedagem, banco de dados e pagamento) ou quando a lei exigir.</p>
+          <h2>Seus direitos</h2>
+          <p>Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento pelo ${contact}. Dados ligados a pagamentos podem ser mantidos pelo prazo exigido por lei.</p>`],
+        reembolso: ['Política de reembolso', `
+          <ul>
+            <li><b>Pagamento não confirmado:</b> se você pagou e o pedido não foi confirmado, fale conosco com o comprovante. Conferimos e liberamos seus números ou devolvemos o valor.</li>
+            <li><b>Pagamento após o prazo:</b> se o Pix for pago depois do fim da reserva, o sistema tenta reservar novos números. Se não houver números disponíveis, o valor é devolvido.</li>
+            <li><b>Cobrança em duplicidade:</b> o valor pago a mais é devolvido.</li>
+            <li><b>Campanha cancelada:</b> se uma campanha for cancelada antes do sorteio, todos os participantes recebem o valor de volta.</li>
+            <li><b>Desistência:</b> depois de confirmados, os títulos não são reembolsáveis, pois já participam do sorteio. Pedidos feitos por engano podem ser avaliados em até 7 dias da compra, desde que antes do sorteio (Código de Defesa do Consumidor, art. 49).</li>
+          </ul>
+          <p>Devoluções são feitas via Pix para a mesma conta que fez o pagamento, em até 7 dias úteis após a aprovação. Para pedir: ${contact}.</p>`],
+        cookies: ['Política de cookies', `
+          <p>Este site <b>não usa cookies de rastreamento, de publicidade ou de análise</b> (como Google Analytics ou Pixel do Facebook).</p>
+          <p>Usamos apenas o armazenamento local do seu navegador para coisas essenciais:</p>
+          <ul>
+            <li>lembrar seu nome e telefone para facilitar a próxima compra e a consulta em "Meus títulos";</li>
+            <li>lembrar que você já viu o aviso de cookies.</li>
+          </ul>
+          <p>Esses dados ficam só no seu aparelho. Você pode apagá-los a qualquer momento limpando os dados do navegador.</p>
+          <p>O pagamento acontece no ambiente do Mercado Pago, que tem a própria política de cookies.</p>`],
+      };
+      const [title, body] = pages[page] || pages.termos;
+      document.title = `${title} | ${s.site_name}`;
+      app.innerHTML = `<article class="card legal"><h1>${title}</h1>${custom ? `<div class="desc">${esc(custom)}</div>` : body}</article>`;
+    })();
+  </script>
+</body>
+</html>
