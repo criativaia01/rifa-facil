@@ -38,8 +38,11 @@ create table if not exists campaigns (
   winner_name text,
   winner_phone text,
   winner_order_id uuid,
+  extras jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+-- Atualização: destaque/etiqueta da campanha (para bancos criados antes)
+alter table campaigns add column if not exists extras jsonb not null default '{}'::jsonb;
 
 -- Pedidos (compras e resgates grátis)
 create table if not exists orders (
@@ -61,9 +64,12 @@ create table if not exists orders (
   spins_total integer not null default 0,
   spins_used integer not null default 0,
   seq bigint generated always as identity,
+  ip text,
   created_at timestamptz not null default now()
 );
+alter table orders add column if not exists ip text;
 create index if not exists orders_campaign_idx on orders(campaign_id);
+create index if not exists orders_ip_idx on orders(ip, status);
 create index if not exists orders_phone_idx on orders(phone);
 create index if not exists orders_status_idx on orders(status, expires_at);
 create index if not exists orders_created_idx on orders(created_at desc);

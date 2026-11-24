@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-  <main class="container" id="app"><div class="skeleton">Carregando…</div></main>
+  <main class="container wide-page" id="app"><div class="skeleton">Carregando…</div></main>
 
   <div class="modal" id="checkout">
     <div class="shade" data-close></div>
@@ -53,92 +53,135 @@
       const statusBadge = { active: '', paused: '<span class="badge warn">Pausada</span>', finished: '<span class="badge">Finalizada</span>' }[c.status] || '';
       const images = c.images.length ? c.images : [''];
 
+      const ex = c.extras || {};
+      const fmtDate = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const showHighlight = ex.highlight_title && (!ex.highlight_until || new Date(ex.highlight_until) > new Date());
+      const drawLine = c.draw_date
+        ? `📅 Sorteio: ${fmtDate(c.draw_date)}${c.draw_info ? ' · ' + App.esc(c.draw_info) : ''}`
+        : (c.draw_info ? `📅 ${App.esc(c.draw_info)}` : '');
+
       app.innerHTML = `
-        <div class="hero">
-          <div class="slides" id="slides">${images.map((src, i) => src ? `<img src="${App.esc(src)}" alt="${App.esc(c.title)} - foto ${i + 1} de ${images.length}"${i ? ' loading="lazy"' : ''}>` : '<div style="min-width:100%;background:#000"></div>').join('')}</div>
-          ${images.length > 1 ? `<button class="nav prev" id="prev" aria-label="Anterior">‹</button><button class="nav next" id="next" aria-label="Próxima">›</button>
-            <div class="dots">${images.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}
-          <div class="shade">
-            ${statusBadge}
-            <h1>${App.esc(c.title)}</h1>
-            ${c.subtitle ? `<div class="sub">${App.esc(c.subtitle)}</div>` : ''}
-          </div>
-        </div>
-
-        ${c.winner ? `
-        <div class="card center" style="background:var(--ok)">
-          <div style="font-size:34px">🏆</div>
-          <h2 style="margin:4px 0">Ganhador: ${App.esc(c.winner.name)}</h2>
-          <div>Número sorteado: <b>${c.winner.number}</b></div>
-        </div>` : ''}
-
-        <div class="card">
-          <div class="row">
-            <a class="btn ghost sm" href="/meus-titulos">🎟️ Meus títulos</a>
-            <span class="spacer"></span>
-            <a class="btn ghost sm" id="shareBtn" href="#">Compartilhar</a>
-          </div>
-          <div class="price-line">Por apenas <b>${App.brl(c.price)}</b></div>
-          ${c.draw_date ? `<p class="center small muted" style="margin:4px 0">Sorteio: ${new Date(c.draw_date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${c.draw_info ? ' — ' + App.esc(c.draw_info) : ''}</p>` : (c.draw_info ? `<p class="center small muted" style="margin:4px 0">${App.esc(c.draw_info)}</p>` : '')}
-          ${c.show_progress ? `<div style="margin:10px 0 4px"><div class="progress"><div style="width:${c.progress}%"></div></div><div class="center small muted" style="margin-top:4px">${c.progress}% vendido</div></div>` : ''}
-
-          ${active ? `
-          <p class="center small" style="margin:8px 0 0">Quanto mais títulos, mais chances de ganhar!</p>
-          ${c.packages.length ? `<div class="packages">${c.packages.map((p) => `
-            <button type="button" class="pkg ${p.popular ? 'popular' : ''}" data-add="${p.qty}" aria-label="Escolher ${App.num(p.qty)} títulos${p.popular ? ' (mais popular)' : ''}">
-              ${p.popular ? '<span class="tag">Mais popular</span>' : ''}
-              <div class="q">${App.num(p.qty)}</div><div class="s">Selecionar</div>
-            </button>`).join('')}</div>` : '<div style="height:10px"></div>'}
-          <div class="buy-row">
-            <div class="qty">
-              <button id="minus" aria-label="Diminuir">−</button>
-              <input id="qty" type="tel" inputmode="numeric" aria-label="Quantidade">
-              <button id="plus" aria-label="Aumentar">+</button>
+      <div class="camp-page">
+        <section class="camp-media" aria-label="Fotos do prêmio">
+          <div class="hero">
+            <div class="slides" id="slides">${images.map((src, i) => src ? `<img src="${App.esc(src)}" alt="${App.esc(c.title)} - foto ${i + 1} de ${images.length}"${i ? ' loading="lazy"' : ''}>` : '<div style="min-width:100%;background:#000"></div>').join('')}</div>
+            ${images.length > 1 ? `<button class="nav prev" id="prev" aria-label="Foto anterior">‹</button><button class="nav next" id="next" aria-label="Próxima foto">›</button>
+              <div class="dots">${images.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}
+            <div class="shade">
+              ${ex.badge && c.status === 'active' ? `<span class="hero-badge">${App.esc(ex.badge)}</span>` : statusBadge}
+              <h1>${App.esc(c.title)}</h1>
+              ${c.subtitle ? `<div class="sub">${App.esc(c.subtitle)}</div>` : ''}
             </div>
-            <button class="btn buy-btn" id="buy">Quero participar<small id="total"></small></button>
           </div>
-          <p class="center small muted" style="margin:8px 0 0">Mínimo ${App.num(min)} · ${App.num(c.available)} disponíveis · <a href="/como-funciona">Como participar e pagar</a></p>
-          ` : `<div class="empty">${c.status === 'finished' ? 'Esta campanha foi finalizada.' : c.status === 'paused' ? 'Vendas pausadas no momento.' : 'Todos os números foram vendidos!'}</div>`}
+          <div class="titles-bar">
+            <a href="/meus-titulos">🎟️ Meus títulos</a>
+            <a href="#" id="shareBtn">📤 Compartilhar</a>
+          </div>
+        </section>
 
+        <section class="camp-buy" aria-label="Participar">
+          ${c.winner ? `
+          <div class="card center winner-card">
+            <div style="font-size:38px">🏆</div>
+            <h2 style="margin:4px 0">Ganhador: ${App.esc(c.winner.name)}</h2>
+            <div>Número sorteado: <b>${c.winner.number}</b></div>
+          </div>` : ''}
+
+          <div class="card buy-card">
+            <div class="price-line">Por apenas <b>${App.brl(c.price)}</b></div>
+
+            ${showHighlight ? `
+            <div class="promo-box">
+              <div class="promo-title">${App.esc(ex.highlight_title)}</div>
+              ${ex.highlight_until ? `<div class="promo-timer">Encerra em <b id="promoTimer">…</b></div>` : ''}
+              ${ex.highlight_text ? `<div class="promo-text">${App.esc(ex.highlight_text)}</div>` : ''}
+              ${ex.highlight_until ? `<div class="promo-valid">Válido${ex.highlight_from ? ` de ${fmtDate(ex.highlight_from)}` : ''} até ${fmtDate(ex.highlight_until)}</div>` : ''}
+            </div>` : ''}
+
+            ${drawLine ? `<p class="draw-line">${drawLine}</p>` : ''}
+            ${c.show_progress ? `<div class="progress-wrap"><div class="progress" role="progressbar" aria-valuenow="${c.progress}" aria-valuemin="0" aria-valuemax="100" aria-label="Porcentagem vendida"><div style="width:${c.progress}%"></div></div><div class="center small muted">${c.progress}% vendido</div></div>` : ''}
+
+            ${active ? `
+            <p class="center lead">Quanto mais títulos, mais chances de ganhar!</p>
+            ${c.packages.length ? `<div class="packages">${c.packages.map((p) => `
+              <button type="button" class="pkg ${p.popular ? 'popular' : ''}" data-add="${p.qty}" aria-label="Escolher ${App.num(p.qty)} títulos${p.popular ? ' (mais popular)' : ''}">
+                ${p.popular ? '<span class="tag">Mais popular</span>' : ''}
+                <div class="q">${App.num(p.qty)}</div><div class="s">Selecionar</div>
+              </button>`).join('')}</div>` : '<div style="height:10px"></div>'}
+            <div class="buy-row">
+              <div class="qty">
+                <button type="button" id="minus" aria-label="Diminuir quantidade">−</button>
+                <input id="qty" type="tel" inputmode="numeric" aria-label="Quantidade de títulos">
+                <button type="button" id="plus" aria-label="Aumentar quantidade">+</button>
+              </div>
+              <button type="button" class="btn buy-btn" id="buy"><span>✔ Quero participar</span><small id="total"></small></button>
+            </div>
+            <p class="center small muted" style="margin:10px 0 0">Mínimo ${App.num(min)} · ${App.num(c.available)} disponíveis · <a href="/como-funciona">Como participar e pagar</a></p>
+            ` : `<div class="empty">${c.status === 'finished' ? 'Esta campanha foi finalizada.' : c.status === 'paused' ? 'Vendas pausadas no momento.' : 'Todos os números foram vendidos!'}</div>`}
+          </div>
+        </section>
+
+        <section class="camp-info" aria-label="Detalhes da campanha">
           ${c.description ? `
-          <details class="collapse" style="margin-top:10px">
-            <summary>▾ Descrição / Regulamento</summary>
-            <div class="desc">${App.esc(c.description)}</div>
-          </details>` : ''}
-        </div>
+          <div class="card">
+            <details class="collapse desc-box" id="descBox">
+              <summary>📄 Descrição / Regulamento</summary>
+              <div class="desc">${App.esc(c.description)}</div>
+            </details>
+          </div>` : ''}
 
-        ${c.roulette_every > 0 && c.roulette.prizes.length ? `
-        <div class="card">
-          <div class="section-title"><h3>🎯 Roletas instantâneas</h3><span class="muted small">combos</span></div>
-          ${[1, 2, 3].map((k) => `
-            <div class="combo">
-              <div class="l"><small>A cada</small><b>${App.num(c.roulette_every * k)} títulos</b><small>${k} chance${k > 1 ? 's' : ''} na roleta instantânea</small></div>
-              <div class="r">Receba ${k} roleta${k > 1 ? 's' : ''} 🎯</div>
-            </div>`).join('')}
-          <p class="small muted">Prêmios da roleta: ${c.roulette.prizes.map((p) => `${App.esc(p.label)} (${p.remaining}/${p.quantity})`).join(' · ')}</p>
-          <p class="small muted">Depois de pagar, gire a roleta em <a href="/meus-titulos">Meus títulos</a>.</p>
-        </div>` : ''}
+          ${c.roulette_every > 0 && c.roulette.prizes.length ? `
+          <div class="card">
+            <div class="section-title"><h3>🎯 Roletas instantâneas</h3><span class="muted small">combos</span></div>
+            <div class="combos">${[1, 2, 3].map((k) => `
+              <div class="combo">
+                <div class="l"><small>A cada</small><b>${App.num(c.roulette_every * k)} títulos</b><small>${k} chance${k > 1 ? 's' : ''} na roleta instantânea</small></div>
+                <div class="r">Receba ${k} roleta${k > 1 ? 's' : ''} 🎯</div>
+              </div>`).join('')}</div>
+            <p class="small muted">Prêmios da roleta: ${c.roulette.prizes.map((p) => `${App.esc(p.label)} (${p.remaining}/${p.quantity})`).join(' · ')}</p>
+            <p class="small muted">Depois de pagar, gire a roleta em <a href="/meus-titulos">Meus títulos</a>.</p>
+          </div>` : ''}
 
-        ${c.prize_numbers.length ? `
-        <div class="card">
-          <div class="section-title"><h3>🏆 Títulos premiados</h3><b>${c.prize_numbers.filter((p) => p.winner).length}/${c.prize_numbers.length}</b></div>
-          <div id="prizeList">${c.prize_numbers.map((p, i) => `
-            <div class="list-item ${p.winner ? 'won' : ''} ${i >= 5 ? 'more hidden' : ''}">
-              <span class="n">${p.number}</span>
-              <span>${App.esc(p.prize)}</span>
-              <span>${p.winner ? App.esc(p.winner) + ' 🏆' : '<span class="muted">Disponível</span>'}</span>
-            </div>`).join('')}</div>
-          ${c.prize_numbers.length > 5 ? '<button class="btn ghost sm" style="width:100%;margin-top:6px" data-more="prizeList">Mostrar mais</button>' : ''}
-        </div>` : ''}
+          ${c.prize_numbers.length ? `
+          <div class="card">
+            <div class="section-title"><h3>🏆 Títulos premiados</h3><b>${c.prize_numbers.filter((p) => p.winner).length}/${c.prize_numbers.length}</b></div>
+            <div id="prizeList">${c.prize_numbers.map((p, i) => `
+              <div class="list-item ${p.winner ? 'won' : ''} ${i >= 6 ? 'more hidden' : ''}">
+                <span class="n">${p.number}</span>
+                <span>${App.esc(p.prize)}</span>
+                <span>${p.winner ? App.esc(p.winner) + ' 🏆' : '<span class="muted">Disponível</span>'}</span>
+              </div>`).join('')}</div>
+            ${c.prize_numbers.length > 6 ? '<button type="button" class="btn ghost sm" style="width:100%;margin-top:6px" data-more="prizeList">Mostrar mais</button>' : ''}
+          </div>` : ''}
 
-        ${c.roulette.winners.length ? `
-        <div class="card">
-          <div class="section-title"><h3>⚡ Ganhadores da roleta</h3></div>
-          <div id="spinList">${c.roulette.winners.map((w, i) => `
-            <div class="list-item won ${i >= 5 ? 'more hidden' : ''}"><span>🎯</span><span>${App.esc(w.prize)}</span><span>${App.esc(w.name)} 🏆</span></div>`).join('')}</div>
-          ${c.roulette.winners.length > 5 ? '<button class="btn ghost sm" style="width:100%;margin-top:6px" data-more="spinList">Mostrar mais</button>' : ''}
-        </div>` : ''}
-      `;
+          ${c.roulette.winners.length ? `
+          <div class="card">
+            <div class="section-title"><h3>⚡ Ganhadores da roleta</h3></div>
+            <div id="spinList">${c.roulette.winners.map((w, i) => `
+              <div class="list-item won ${i >= 6 ? 'more hidden' : ''}"><span>🎯</span><span>${App.esc(w.prize)}</span><span>${App.esc(w.name)} 🏆</span></div>`).join('')}</div>
+            ${c.roulette.winners.length > 6 ? '<button type="button" class="btn ghost sm" style="width:100%;margin-top:6px" data-more="spinList">Mostrar mais</button>' : ''}
+          </div>` : ''}
+        </section>
+      </div>`;
+
+      // No computador, a descrição já abre aberta.
+      if (window.matchMedia('(min-width: 900px)').matches && App.$('#descBox')) App.$('#descBox').open = true;
+
+      // Contagem regressiva da promoção
+      if (showHighlight && ex.highlight_until) {
+        const el = App.$('#promoTimer');
+        const end = new Date(ex.highlight_until).getTime();
+        const tick = () => {
+          let ms = Math.max(end - Date.now(), 0);
+          const d = Math.floor(ms / 864e5); ms -= d * 864e5;
+          const h = Math.floor(ms / 36e5); ms -= h * 36e5;
+          const m = Math.floor(ms / 6e4); const sec = Math.floor((ms % 6e4) / 1000);
+          const pad = (n) => String(n).padStart(2, '0');
+          el.textContent = `${d ? `${d} dia${d > 1 ? 's' : ''}, ` : ''}${pad(h)}:${pad(m)}:${pad(sec)}`;
+        };
+        tick();
+        setInterval(tick, 1000);
+      }
 
       // Carrossel
       let slide = 0;

@@ -19,7 +19,7 @@ async function call(method, url, body, token) {
   const req = Readable.from(body ? [Buffer.from(JSON.stringify(body))] : []);
   req.method = method;
   req.url = '/api' + url;
-  req.headers = { host: 'localhost:3000', ...(token ? { authorization: `Bearer ${token}` } : {}) };
+  req.headers = { host: 'localhost:3000', 'x-forwarded-for': call.ip || '', ...(token ? { authorization: `Bearer ${token}` } : {}) };
   return new Promise((resolve) => {
     const res = {
       statusCode: 200, headers: {},
@@ -83,6 +83,16 @@ await test('compra gera Pix e reserva números únicos', async () => {
 await test('telefone inválido e quantidade fora do limite são recusados', async () => {
   assert.equal((await call('POST', '/orders', { campaign_id: camp.id, quantity: 5, name: 'X', phone: '123' })).status, 400);
   assert.equal((await call('POST', '/orders', { campaign_id: camp.id, quantity: 0, name: 'X', phone: '11999999999' })).status, 400);
+});
+
+await test('limite de pedidos pendentes por conexão', async () => {
+  const c = (await call('POST', '/admin/campaigns', { title: 'Limite IP', price: 1, total_numbers: 1000, status: 'active' }, token)).data;
+  call.ip = '200.1.2.3';
+  const res = [];
+  for (let i = 0; i < 7; i++) res.push((await call('POST', '/orders', { campaign_id: c.id, quantity: 1, name: 'X', phone: `1191111${String(i).padStart(4, '0')}` })).status);
+  call.ip = '';
+  assert.deepEqual(res.slice(0, 6), [200, 200, 200, 200, 200, 200]);
+  assert.equal(res[6], 429);
 });
 
 await test('sem aceitar os termos a compra é recusada', async () => {

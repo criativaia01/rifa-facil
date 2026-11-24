@@ -20,12 +20,12 @@
           return;
         }
         const label = { active: ['Comprar', 'ok'], paused: ['Pausada', 'warn'], finished: ['Finalizada', ''] };
-        app.innerHTML = list.map((c) => {
+        app.innerHTML = `<h1 class="page-title">Campanhas</h1><div class="camp-grid">` + list.map((c, i) => {
           const [txt, cls] = label[c.status] || ['', ''];
           return `
-          <a class="camp-card" href="/c/${encodeURIComponent(c.slug)}">
-            <div class="img" style="background-image:url('${App.esc(c.images[0] || '')}')">
-              <span class="badge ${cls}">${txt}</span>
+          <a class="camp-card ${i === 0 && c.status === 'active' ? 'featured' : ''}" href="/c/${encodeURIComponent(c.slug)}">
+            <div class="img" role="img" aria-label="${App.esc(c.title)}" style="background-image:url('${App.esc(c.images[0] || '')}')">
+              <span class="badge ${cls}">${txt === 'Comprar' ? '🔥 Comprar' : txt}</span>
             </div>
             <div class="body">
               <h2>${App.esc(c.title)}</h2>
@@ -36,9 +36,10 @@
                 ${c.winner ? `<span class="small">🏆 ${App.esc(c.winner.name)} — nº ${c.winner.number}</span>` : ''}
               </div>
               ${c.show_progress && c.status === 'active' ? `<div class="progress" style="margin-top:10px"><div style="width:${c.progress}%"></div></div>` : ''}
+              ${c.status === 'active' ? '<span class="btn cta">Participar agora ➜</span>' : ''}
             </div>
           </a>`;
-        }).join('');
+        }).join('') + '</div>';
       } catch (e) {
         app.innerHTML = `<div class="empty">${App.esc(e.message)}</div>`;
       }

@@ -244,6 +244,22 @@
       </div>
 
       <div class="card">
+        <h3>✨ Destaque na página</h3>
+        <label class="lbl">Etiqueta na foto</label>
+        <input class="input" name="ex_badge" maxlength="60" value="${esc((c.extras || {}).badge || '')}" placeholder="Ex.: Corre que está acabando!">
+        <div class="help">Aparece em cima do título, na foto. Deixe vazio para não mostrar.</div>
+        <label class="lbl">Caixa de promoção: título</label>
+        <input class="input" name="ex_title" maxlength="80" value="${esc((c.extras || {}).highlight_title || '')}" placeholder="Ex.: 🎮 PS5 ou R$ 3.500 🎮">
+        <label class="lbl">Caixa de promoção: texto</label>
+        <input class="input" name="ex_text" maxlength="160" value="${esc((c.extras || {}).highlight_text || '')}" placeholder="Ex.: 🔥 Menor cota (compras de 10 ou mais) 🔥">
+        <div class="grid2">
+          <div><label class="lbl">Válido de (opcional)</label><input class="input" name="ex_from" type="datetime-local" value="${dtLocal((c.extras || {}).highlight_from)}"></div>
+          <div><label class="lbl">Válido até (contagem regressiva)</label><input class="input" name="ex_until" type="datetime-local" value="${dtLocal((c.extras || {}).highlight_until)}"></div>
+        </div>
+        <div class="help">A caixa vermelha aparece acima dos pacotes, com "Encerra em X dias" contando até a data final. Some sozinha quando a data passa. Deixe o título vazio para não mostrar.</div>
+      </div>
+
+      <div class="card">
         <h3>🏆 Títulos premiados (prêmio na hora)</h3>
         <p class="help">Quem comprar um destes números ganha o prêmio na hora. O nome aparece na página da campanha.</p>
         <div id="prizes"></div>
@@ -366,6 +382,13 @@
         show_progress: !!f.get('show_progress'), featured: !!f.get('featured'),
         draw_date: f.get('draw_date') ? new Date(f.get('draw_date')).toISOString() : null,
         draw_info: f.get('draw_info'),
+        extras: {
+          badge: f.get('ex_badge'),
+          highlight_title: f.get('ex_title'),
+          highlight_text: f.get('ex_text'),
+          highlight_from: f.get('ex_from') ? new Date(f.get('ex_from')).toISOString() : null,
+          highlight_until: f.get('ex_until') ? new Date(f.get('ex_until')).toISOString() : null,
+        },
         images: state.images,
         packages: state.packages.filter((p) => +p.qty > 0).map((p) => ({ qty: +p.qty, popular: !!p.popular })),
         prize_numbers: state.prizes.filter((p) => p.number !== '' && p.prize),

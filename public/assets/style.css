@@ -21,13 +21,15 @@ body {
 a { color: inherit; }
 img { max-width: 100%; display: block; }
 button, input, textarea, select { font: inherit; }
-.container { max-width: 640px; margin: 0 auto; padding: 0 14px; }
+.container { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.container.narrow { max-width: 760px; }
+@media (min-width: 900px) { .container { padding: 0 28px; } }
 
 /* Cabeçalho */
 .header { position: sticky; top: 0; z-index: 30; background: rgba(0,0,0,.85); backdrop-filter: blur(8px); }
-.header .container { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.header .container { display: flex; align-items: center; justify-content: space-between; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 18px; }
-.brand img { height: 38px; width: auto; }
+.brand img { height: 40px; width: auto; }
 .menu-btn { background: none; border: 0; color: var(--text); padding: 8px; cursor: pointer; }
 .drawer { position: fixed; inset: 0; z-index: 50; display: none; }
 .drawer.open { display: block; }
@@ -185,3 +187,95 @@ label.lbl { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14p
 .steps li::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .faq details { background: var(--card-2); border-radius: 10px; padding: 12px 14px; margin: 8px 0; }
 .faq summary { cursor: pointer; font-weight: 700; }
+
+
+/* ===================== Layout amplo ===================== */
+body { font-size: 16px; }
+.card { padding: 18px; }
+
+/* Página inicial: grade de campanhas */
+.camp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin: 18px 0; }
+.camp-grid .camp-card { margin: 0; transition: transform .15s, box-shadow .15s; }
+.camp-grid .camp-card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+.camp-grid .camp-card.featured { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .camp-grid .camp-card.featured { display: grid; grid-template-columns: 1.4fr 1fr; }
+  .camp-grid .camp-card.featured .img { aspect-ratio: auto; min-height: 340px; }
+  .camp-grid .camp-card.featured .body { display: flex; flex-direction: column; justify-content: center; padding: 28px; }
+  .camp-grid .camp-card.featured h2 { font-size: 26px; }
+}
+.camp-card h2 { font-size: 18px; text-transform: uppercase; }
+.page-title { font-size: 22px; margin: 22px 0 4px; }
+
+/* Página da campanha */
+.camp-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-bottom: 10px; }
+.camp-media .hero { margin-top: 0; }
+.titles-bar { display: flex; background: #000; border-radius: 0 0 var(--radius) var(--radius); }
+.titles-bar a { flex: 1; text-align: center; padding: 14px 8px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; text-decoration: none; font-size: 15px; }
+.titles-bar a + a { border-left: 1px solid rgba(255,255,255,.12); }
+.titles-bar a:hover { background: rgba(255,255,255,.06); }
+.hero h1 { font-size: 24px; line-height: 1.15; }
+.hero .sub { font-size: 14px; }
+.hero-badge { display: inline-block; background: color-mix(in srgb, var(--primary) 85%, transparent); color: #fff; font-weight: 700; font-size: 14px; padding: 4px 12px; border-radius: 8px; margin-bottom: 6px; }
+.buy-card { padding: 20px 16px; }
+.price-line { font-size: 17px; margin: 0 0 12px; }
+.price-line b { font-size: 22px; padding: 6px 14px; border-radius: 10px; }
+.promo-box { background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 70%, #ff8a80)); border-radius: 16px; padding: 18px 14px; text-align: center; margin: 10px 0 14px; box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 35%, transparent); }
+.promo-title { font-size: 22px; font-weight: 800; }
+.promo-timer { display: inline-block; margin: 10px 0 8px; background: rgba(0,0,0,.18); padding: 8px 18px; border-radius: 12px; font-size: 18px; }
+.promo-timer b { font-variant-numeric: tabular-nums; }
+.promo-text { font-size: 18px; font-weight: 600; }
+.promo-valid { font-size: 14px; opacity: .92; margin-top: 6px; }
+.draw-line { text-align: center; color: var(--muted); font-size: 14px; margin: 6px 0; }
+.progress-wrap { margin: 10px 0 6px; }
+.progress-wrap .progress { margin-bottom: 4px; }
+.lead { font-size: 16px; margin: 14px 0 4px; }
+.packages { gap: 10px; margin: 16px 0 14px; }
+.pkg { padding: 22px 6px 14px; border-radius: 14px; }
+.pkg .q { font-size: 30px; }
+.pkg .s { font-size: 12px; letter-spacing: .5px; }
+.pkg .tag { font-size: 12px; padding: 3px 10px; top: -12px; }
+.buy-row { gap: 10px; }
+.qty button { width: 52px; height: 58px; font-size: 26px; }
+.qty input { font-size: 20px; }
+.buy-btn { font-size: 16px; padding: 10px; }
+.buy-btn small { font-size: 18px; }
+.camp-info .card:first-child { margin-top: 14px; }
+.desc-box summary { text-align: left; font-size: 16px; }
+.desc-box .desc { margin-top: 10px; }
+.winner-card { background: var(--ok); }
+.combos { display: grid; gap: 8px; }
+.combo { margin: 0; }
+
+/* Celular: foto de ponta a ponta, como app */
+@media (max-width: 899px) {
+  .wide-page { padding: 0; }
+  .wide-page > .camp-page > section > .card, .wide-page .camp-info .card { margin-left: 12px; margin-right: 12px; }
+  .camp-media .hero { border-radius: 0; aspect-ratio: 1 / 1; max-height: 62vh; width: 100%; }
+  .titles-bar { border-radius: 0; }
+  .buy-card { margin-top: 12px; }
+  .wide-page > .camp-page > section > .card, .wide-page .camp-info .card { margin-left: 8px; margin-right: 8px; }
+  .buy-card { padding: 18px 12px; }
+  .buy-row { grid-template-columns: 44% 1fr; }
+  .buy-btn span { font-size: 15px; white-space: nowrap; }
+  .promo-box { padding: 16px 10px; }
+  .promo-title { font-size: 20px; }
+  .promo-text { font-size: 16px; }
+  .promo-valid { font-size: 12.5px; }
+}
+.camp-card .cta { display: none; }
+@media (min-width: 900px) { .camp-card.featured .cta { display: inline-flex; width: auto; margin-top: 18px; align-self: flex-start; padding: 13px 26px; } }
+
+/* Computador: duas colunas, compra fixa ao lado */
+@media (min-width: 900px) {
+  .camp-page { grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); grid-template-areas: "media buy" "info buy"; gap: 0 28px; margin-top: 22px; }
+  .camp-media { grid-area: media; }
+  .camp-buy { grid-area: buy; position: sticky; top: 84px; align-self: start; }
+  .camp-buy .card:first-child { margin-top: 0; }
+  .camp-info { grid-area: info; }
+  .camp-media .hero { aspect-ratio: 16 / 10; border-radius: var(--radius) var(--radius) 0 0; }
+  .hero h1 { font-size: 34px; }
+  .hero .sub { font-size: 16px; }
+  .hero .shade { padding: 60px 24px 18px; }
+  .pkg .q { font-size: 32px; }
+}
