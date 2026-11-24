@@ -2,7 +2,9 @@
 
 Sistema completo de rifas online com:
 
-- **Pix automático** pelo Mercado Pago: o QR Code é gerado e o pagamento é confirmado sozinho.
+- **Dois jeitos de receber o Pix:**
+  - **Direto na sua conta, em qualquer banco** (Inter, Nubank, Caixa…), só com a chave Pix, sem CNPJ e sem cadastro em nada. O site gera o QR Code e o Copia e Cola com o valor certo, o comprador manda o comprovante no WhatsApp e você aprova no painel com um toque.
+  - **Mercado Pago automático**: o pagamento é confirmado sozinho.
 - **Escolha de títulos** com botões de pacote (+10, +50…), botões + e − e total calculado na hora.
 - **Reserva de números**: os números ficam reservados até o Pix ser pago e voltam a ficar livres se o tempo acabar.
 - **Roleta instantânea**: a cada X títulos comprados, o cliente ganha um giro com prêmios e chances que você define.
@@ -57,8 +59,8 @@ Você vai usar três serviços com plano gratuito: **GitHub** (guarda o código)
 ### 4. Configurar o site
 
 1. Acesse `https://seu-site/admin` e entre com a senha `ADMIN_PASSWORD`.
-2. Em **Ajustes**: nome, logo, cores, WhatsApp e o **Access Token do Mercado Pago**.
-   - No Mercado Pago: **Seu negócio → Configurações → Credenciais** ou <https://www.mercadopago.com.br/developers/panel> → sua aplicação → **Credenciais de produção** → **Access Token** (começa com `APP_USR-`).
+2. Em **Ajustes**: nome, logo, cores e WhatsApp. Em **Como você quer receber**, escolha **Pix direto na minha conta** (cadastre a chave Pix e use **Gerar Pix de teste** para conferir) ou **Mercado Pago** (cole o Access Token).
+   - Se escolher o Mercado Pago: **Seu negócio → Configurações → Credenciais** ou <https://www.mercadopago.com.br/developers/panel> → sua aplicação → **Credenciais de produção** → **Access Token** (começa com `APP_USR-`).
    - A conta precisa ter uma **chave Pix cadastrada**.
 3. Em **Campanhas → Nova campanha**: fotos, título, preço, quantidade de números, pacotes, roleta e títulos premiados. Mude o status para **Ativa**.
 4. Em **Grátis**: crie links de números grátis e compartilhe.

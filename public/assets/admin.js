@@ -97,7 +97,8 @@
     const [s, health] = await Promise.all([api('/admin/stats'), api('/admin/health')]);
     view.innerHTML = `
       ${health.test_mode ? `<div class="card notice">🧪 <b>Modo de teste ligado:</b> as compras não cobram nada. Quando terminar, desligue em <b>Ajustes</b> e apague as compras de teste.</div>` : ''}
-      ${!health.mercado_pago && !health.test_mode ? `<div class="card notice">⚠️ O Pix automático ainda não está configurado, então ninguém consegue comprar. Vá em <b>Ajustes</b> e cole o Access Token do Mercado Pago, ou ligue o <b>modo de teste</b> para testar.</div>` : ''}
+      ${health.pending_manual ? `<a class="card notice" style="display:block;text-decoration:none" href="#" id="goPending">🔔 <b>${num(health.pending_manual)} pedido(s) aguardando sua confirmação de Pix.</b> Confira no app do banco e toque em Aprovar. ➜</a>` : ''}
+      ${!health.test_mode && (health.payment_mode === 'pix_manual' ? !health.pix_key_ok : !health.mercado_pago) ? `<div class="card notice">⚠️ O recebimento ainda não está configurado, então ninguém consegue comprar. Vá em <b>Ajustes → Como você quer receber</b> e cadastre sua chave Pix (qualquer banco) ou o Mercado Pago.</div>` : ''}
       <details class="card" ${s.campaigns.length ? '' : 'open'}>
         <summary style="cursor:pointer;font-weight:700">🚀 Guia rápido: deixe seu site pronto</summary>
         <ol class="help" style="font-size:14px;line-height:1.7;padding-left:18px;margin-top:10px">
@@ -136,6 +137,7 @@
         <div class="link-box"><input class="input" id="waOut" readonly placeholder="O link aparece aqui"><button class="btn sm" id="waCopy">Copiar</button></div>
       </div>`;
     $('#newCamp').onclick = () => go('camps', 'new');
+    if ($('#goPending')) $('#goPending').onclick = (e) => { e.preventDefault(); go('orders', { status: 'pending' }); };
     view.querySelectorAll('[data-edit]').forEach((a) => a.onclick = (e) => { e.preventDefault(); go('camps', a.dataset.edit); });
     const settingsNow = await api('/admin/settings');
     const n = $('#waNum'); const m = $('#waMsg'); const out = $('#waOut');
@@ -445,13 +447,13 @@
       <div class="card grid3">
         <select class="input" id="fCamp"><option value="">Todas as campanhas</option>${camps.map((c) => `<option value="${c.id}" ${filters.campaign_id === c.id ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select>
         <select class="input" id="fStatus"><option value="">Todos os status</option>${['paid', 'pending', 'expired', 'cancelled'].map((s) => `<option value="${s}" ${filters.status === s ? 'selected' : ''}>${STATUS[s][0]}</option>`).join('')}</select>
-        <input class="input" id="fQ" placeholder="Buscar nome ou telefone" value="${esc(filters.q || '')}">
+        <input class="input" id="fQ" placeholder="Nome, telefone ou #código" value="${esc(filters.q || '')}">
       </div>
       <div class="row"><span class="muted small">${num(data.total)} pedido(s)</span><span class="spacer"></span><button class="btn ghost sm" id="csv">⬇ Exportar CSV</button></div>
       ${data.orders.map((o) => `
         <div class="order-row">
           <div>
-            <b>${esc(o.name)}</b> ${badge(o.status)} ${o.is_free ? '<span class="badge">Grátis</span>' : ''}
+            <b>${esc(o.name)}</b> <span class="muted small">#${o.code}</span> ${badge(o.status)} ${o.is_free ? '<span class="badge">Grátis</span>' : ''} ${o.manual && o.status === 'pending' ? '<span class="badge warn">Conferir Pix</span>' : ''}
             <div class="help">${esc(o.campaign)} · ${num(o.quantity)} título(s) · ${brl(o.amount)} · ${new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>
             <div class="help">📱 ${esc(o.phone)}${o.spins_total ? ` · 🎯 ${o.spins_used}/${o.spins_total} giros` : ''}</div>
           </div>
@@ -488,7 +490,8 @@
       alert(`${o.name} — ${o.campaign}\n\nNúmeros (${o.numbers.length}):\n${o.numbers.join(', ') || '—'}${won.length ? `\n\nGanhou na roleta: ${won.join(', ')}` : ''}`);
     });
     view.querySelectorAll('[data-approve]').forEach((b) => b.onclick = async () => {
-      if (!confirm('Confirmar que este Pix foi pago? Os números serão liberados para o comprador.')) return;
+      const ord = data.orders.find((x) => x.id === b.dataset.approve);
+      if (!confirm(`Confirmar que o Pix de ${brl(ord.amount)} do pedido #${ord.code} (${ord.name}) caiu na sua conta? Os números serão liberados para o comprador.`)) return;
       try { await api(`/admin/orders/${b.dataset.approve}/approve`, { method: 'POST' }); toast('Pedido aprovado.'); reload({ page: data.page }); } catch (e) { toast(e.message, true); }
     });
     view.querySelectorAll('[data-cancel]').forEach((b) => b.onclick = async () => {
@@ -599,8 +602,32 @@
         <label class="lbl">Política de reembolso (opcional)</label><textarea class="input" name="refund_text" rows="3" placeholder="Vazio = usar o texto padrão">${esc(s.refund_text)}</textarea>
       </div>
       <div class="card">
-        <h3>💳 Pix automático (Mercado Pago)</h3>
+        <h3>💳 Como você quer receber</h3>
+        <label class="check pay-opt"><input type="radio" name="payment_mode" value="pix_manual" ${s.payment_mode === 'pix_manual' ? 'checked' : ''}>
+          <span><b>Pix direto na minha conta</b> (Inter, Nubank, Caixa, qualquer banco)<br><span class="help">O comprador paga na sua chave Pix e manda o comprovante no seu WhatsApp. Você confere no app do banco e toca em <b>Aprovar</b> em Pedidos. Não precisa de CNPJ nem de cadastro em nada.</span></span></label>
+        <label class="check pay-opt"><input type="radio" name="payment_mode" value="mercadopago" ${s.payment_mode !== 'pix_manual' ? 'checked' : ''}>
+          <span><b>Mercado Pago (automático)</b><br><span class="help">A confirmação é sozinha, sem você aprovar. Precisa de conta no Mercado Pago e do token de acesso.</span></span></label>
+
+        <div id="pixManualBox" class="sub-box">
+          <h4>🔑 Sua chave Pix</h4>
+          <div class="grid2">
+            <div><label class="lbl">Tipo da chave</label>
+              <select class="input" name="pix_key_type">
+                ${[['', 'Escolha…'], ['celular', 'Celular'], ['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']].map(([v, l]) => `<option value="${v}" ${s.pix_key_type === v ? 'selected' : ''}>${l}</option>`).join('')}
+              </select></div>
+            <div><label class="lbl">Chave Pix</label><input class="input" name="pix_key" value="${esc(s.pix_key || '')}" placeholder="A chave cadastrada no seu banco" autocomplete="off"></div>
+            <div><label class="lbl">Nome do recebedor</label><input class="input" name="pix_name" maxlength="25" value="${esc(s.pix_name || '')}" placeholder="Ex.: Joao da Silva"></div>
+            <div><label class="lbl">Cidade</label><input class="input" name="pix_city" maxlength="15" value="${esc(s.pix_city || '')}" placeholder="Ex.: Belem"></div>
+          </div>
+          <div class="help">No app do Inter: <b>Pix → Minhas chaves</b> mostra suas chaves. Use a mesma aqui. Nome e cidade aparecem para quem paga (sem acentos; até 25 e 15 letras).</div>
+          <button type="button" class="btn ghost sm" id="pixTest" style="margin-top:10px">🧪 Gerar Pix de teste de R$ 1,00</button>
+          <div id="pixTestOut" class="center" style="margin-top:10px"></div>
+        </div>
+
+        <div id="mpBox" class="sub-box">
+        <h4>Mercado Pago</h4>
         <p>Status: ${s.has_mp_token ? '<span class="badge ok">Configurado</span>' : '<span class="badge warn">Não configurado</span>'}</p>
+
         <details class="collapse" ${s.has_mp_token ? '' : 'open'} style="margin:8px 0">
           <summary style="text-align:left">📘 Passo a passo para pegar o token</summary>
           <ol class="help" style="font-size:13px;line-height:1.6;padding-left:18px">
@@ -615,9 +642,10 @@
         <label class="lbl">Access Token de produção</label>
         <input class="input" name="mp_access_token" type="password" autocomplete="off" placeholder="${s.has_mp_token ? '•••••••• (deixe vazio para manter)' : 'APP_USR-...'}">
         ${s.has_mp_token ? '<label class="check"><input type="checkbox" name="remove_mp_token"> Remover token salvo</label>' : ''}
-        <label class="lbl">Minutos para pagar o Pix</label><input class="input" name="reserve_minutes" type="number" min="5" max="1440" value="${s.reserve_minutes}">
-        <div class="help">Depois desse tempo, os números reservados e não pagos voltam a ficar disponíveis.</div>
         <div class="help" style="margin-top:10px">Endereço de aviso (webhook), já enviado automaticamente em cada Pix: <code>${esc(location.origin)}/api/webhook/mercadopago</code></div>
+        </div>
+        <label class="lbl">Minutos para pagar o Pix</label><input class="input" name="reserve_minutes" type="number" min="5" max="1440" value="${s.reserve_minutes}">
+        <div class="help">Depois desse tempo, os números reservados e não pagos voltam a ficar disponíveis. Com Pix direto na conta, use <b>60 minutos ou mais</b>, para dar tempo de você conferir. Mesmo depois de expirado, você ainda pode aprovar um pedido pago.</div>
       </div>
       <div class="card" style="border:2px solid ${s.test_mode ? '#f59e0b' : 'transparent'}">
         <h3>🧪 Modo de teste</h3>
@@ -650,6 +678,23 @@
       try { await api('/admin/settings', { method: 'PUT', body: f }); toast('Ajustes salvos!'); go('settings'); } catch (err) { toast(err.message, true); }
     };
     $('#logout').onclick = (e) => { e.preventDefault(); logout(); };
+    const toggleBoxes = () => {
+      const manual = view.querySelector('[name=payment_mode]:checked').value === 'pix_manual';
+      $('#pixManualBox').classList.toggle('hidden', !manual);
+      $('#mpBox').classList.toggle('hidden', manual);
+    };
+    view.querySelectorAll('[name=payment_mode]').forEach((r) => r.onchange = toggleBoxes);
+    toggleBoxes();
+    $('#pixTest').onclick = async () => {
+      const f = Object.fromEntries(new FormData($('#sform')));
+      try {
+        const r = await api('/admin/pix-preview', { method: 'POST', body: f });
+        $('#pixTestOut').innerHTML = `<div class="qr" style="width:220px;height:220px">${r.svg}</div>
+          <p class="help">Abra o app do seu banco (de outra conta, ou o seu mesmo) e leia este QR Code. Se aparecer o seu nome e <b>R$ 1,00</b>, está tudo certo. Não precisa pagar.</p>
+          <div class="copy-box"><input class="input" readonly value="${esc(r.code)}"><button type="button" class="btn sm" id="pixCopy">Copiar</button></div>`;
+        $('#pixCopy').onclick = () => copy(r.code);
+      } catch (e) { toast(e.message, true); }
+    };
     $('#clearTest').onclick = async () => {
       if (!confirm('Apagar todas as compras feitas com Pix simulado? Os números delas voltam a ficar disponíveis. Compras reais não são afetadas.')) return;
       try {

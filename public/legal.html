@@ -53,7 +53,7 @@
           </ul>
           <p>Coletamos só o necessário. Não pedimos CPF, endereço ou dados bancários.</p>
           <h2>Pagamentos</h2>
-          <p>Os pagamentos via Pix são processados pelo Mercado Pago. Não recebemos nem guardamos dados do seu banco.</p>
+          <p>${s.payment_mode === 'pix_manual' ? 'Os pagamentos são feitos por Pix direto para a conta do organizador. Comprovantes enviados pelo WhatsApp são usados só para confirmar o pagamento.' : 'Os pagamentos via Pix são processados pelo Mercado Pago.'} Não guardamos dados do seu banco.</p>
           <h2>Divulgação de ganhadores</h2>
           <p>Para dar transparência aos sorteios, mostramos no site apenas o <b>primeiro nome (abreviado)</b> e o número dos ganhadores. Seu telefone nunca é exibido publicamente.</p>
           <h2>Compartilhamento</h2>
@@ -77,7 +77,7 @@
             <li>lembrar que você já viu o aviso de cookies.</li>
           </ul>
           <p>Esses dados ficam só no seu aparelho. Você pode apagá-los a qualquer momento limpando os dados do navegador.</p>
-          <p>O pagamento acontece no ambiente do Mercado Pago, que tem a própria política de cookies.</p>`],
+          ${s.payment_mode === 'pix_manual' ? '' : '<p>O pagamento acontece no ambiente do Mercado Pago, que tem a própria política de cookies.</p>'}`],
       };
       const [title, body] = pages[page] || pages.termos;
       document.title = `${title} | ${s.site_name}`;

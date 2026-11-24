@@ -220,5 +220,36 @@ await test('modo de teste: Pix simulado e limpeza dos testes', async () => {
   assert.equal(denied.status, 403);
 });
 
+
+await test('Pix direto na conta (qualquer banco): código válido, QR e aprovação manual', async () => {
+  const { crc16 } = await import('../lib/pix.js');
+  const bad = await call('PUT', '/admin/settings', { payment_mode: 'pix_manual', pix_key_type: 'cpf', pix_key: '123', pix_name: 'Joao', pix_city: 'Belem' }, token);
+  assert.equal(bad.status, 400);
+  const ok = await call('PUT', '/admin/settings', { test_mode: false, payment_mode: 'pix_manual', pix_key_type: 'celular', pix_key: '(91) 98888-7777', pix_name: 'João Ação', pix_city: 'Belém' }, token);
+  assert.equal(ok.status, 200, ok.data.error);
+  assert.equal(ok.data.pix_key, undefined); // não aparece no site público
+  const adm = await call('GET', '/admin/settings', null, token);
+  assert.equal(adm.data.pix_key, '+5591988887777');
+  const c = (await call('POST', '/admin/campaigns', { title: 'Pix Inter', price: 2.5, total_numbers: 500, status: 'active' }, token)).data;
+  const o = await call('POST', '/orders', { campaign_id: c.id, quantity: 3, name: 'Maria', phone: '91977776666' });
+  assert.equal(o.status, 200, o.data.error);
+  const v = (await call('GET', `/orders/${o.data.id}`)).data;
+  assert.equal(v.manual, true);
+  assert.ok(v.pix_code.startsWith('000201'));
+  assert.ok(v.pix_code.includes('+5591988887777'));
+  assert.ok(v.pix_code.includes('54047.50'));
+  assert.equal(v.pix_code.slice(-4), crc16(v.pix_code.slice(0, -4)));
+  assert.ok(v.pix_qr_svg.startsWith('<svg'));
+  assert.equal((await call('POST', `/dev/pay/${o.data.id}`)).status, 400); // não dá para "simular" pedido real
+  const found = await call('GET', `/admin/orders?q=${v.code}`, null, token);
+  assert.equal(found.data.orders.length, 1);
+  const h = await call('GET', '/admin/health', null, token);
+  assert.ok(h.data.pending_manual >= 1);
+  await call('POST', `/admin/orders/${o.data.id}/approve`, {}, token);
+  assert.equal((await call('GET', `/orders/${o.data.id}`)).data.status, 'paid');
+  const prev = await call('POST', '/admin/pix-preview', { pix_key_type: 'email', pix_key: 'eu@exemplo.com', pix_name: 'Eu', pix_city: 'SP' }, token);
+  assert.ok(prev.data.svg.startsWith('<svg'));
+  await call('PUT', '/admin/settings', { payment_mode: 'mercadopago', pix_key: '' }, token);
+});
 fs.rmSync(tmp, { force: true });
 console.log(`\n${passed} testes passaram${process.exitCode ? ' (com falhas acima)' : ''}.\n`);
