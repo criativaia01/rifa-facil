@@ -251,5 +251,30 @@ await test('Pix direto na conta (qualquer banco): código válido, QR e aprovaç
   assert.ok(prev.data.svg.startsWith('<svg'));
   await call('PUT', '/admin/settings', { payment_mode: 'mercadopago', pix_key: '' }, token);
 });
+
+await test('senha: trocar pelo painel e recuperar com código de uso único', async () => {
+  const crypto = await import('node:crypto');
+  const wrong = await call('POST', '/admin/password', { current: 'errada', new_password: 'novaSenha123' }, token);
+  assert.equal(wrong.status, 400);
+  const short = await call('POST', '/admin/password', { current: 'teste123', new_password: '123' }, token);
+  assert.equal(short.status, 400);
+  const ch = await call('POST', '/admin/password', { current: 'teste123', new_password: 'novaSenha123' }, token);
+  assert.equal(ch.status, 200, ch.data.error);
+  assert.equal((await call('GET', '/admin/stats', null, token)).status, 401); // sessão antiga cai
+  assert.equal((await call('POST', '/admin/login', { password: 'teste123' })).status, 401);
+  const t2 = (await call('POST', '/admin/login', { password: 'novaSenha123' })).data.token;
+  assert.equal((await call('GET', '/admin/stats', null, t2)).status, 200);
+  // sem código ativo
+  assert.equal((await call('POST', '/admin/reset-password', { code: 'ABCDE', new_password: 'qualquer123' })).status, 400);
+  process.env.RESET_CODE_HASH = crypto.createHash('sha256').update('reset:ABCDE23456').digest('hex');
+  process.env.RESET_CODE_EXPIRES = new Date(Date.now() + 60000).toISOString();
+  assert.equal((await call('POST', '/admin/reset-password', { code: 'XXXXX-XXXXX', new_password: 'recuperada123' })).status, 401);
+  const r = await call('POST', '/admin/reset-password', { code: 'abcde-23456', new_password: 'recuperada123' });
+  assert.equal(r.status, 200, r.data.error);
+  assert.equal((await call('POST', '/admin/reset-password', { code: 'ABCDE23456', new_password: 'outra12345' })).status, 400); // uso único
+  assert.equal((await call('POST', '/admin/login', { password: 'recuperada123' })).status, 200);
+  delete process.env.RESET_CODE_HASH; delete process.env.RESET_CODE_EXPIRES;
+  token = (await call('POST', '/admin/login', { password: 'recuperada123' })).data.token;
+});
 fs.rmSync(tmp, { force: true });
 console.log(`\n${passed} testes passaram${process.exitCode ? ' (com falhas acima)' : ''}.\n`);

@@ -142,3 +142,13 @@ Na página de edição da campanha, em **Realizar sorteio**:
 - Ou clique em **Sortear automaticamente**.
 
 O ganhador aparece na página da campanha e em **Ganhadores**, e você pode avisá-lo pelo WhatsApp com um clique.
+
+## Senha do painel
+
+- **Trocar:** Painel → Ajustes → **Senha do painel**.
+- **Esqueceu?** Quem instalou o site gera um código de recuperação de uso único:
+  ```bash
+  node scripts/codigo-recuperacao.mjs 60   # válido por 60 minutos
+  ```
+  Envie as mudanças para o GitHub (a Vercel publica sozinha) e passe o código ao dono. No /admin ele toca em **Esqueci a senha**, digita o código e cria uma senha nova.
+- Depois de 10 tentativas erradas, o login fica bloqueado por 15 minutos.

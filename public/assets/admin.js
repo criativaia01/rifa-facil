@@ -36,6 +36,23 @@
     } catch (err) { toast(err.message, true); }
   };
 
+  $('#forgotLink').onclick = (e) => { e.preventDefault(); $('#resetCard').classList.remove('hidden'); $('#rCode').focus(); };
+  $('#backLogin').onclick = (e) => { e.preventDefault(); $('#resetCard').classList.add('hidden'); };
+  $('#resetForm').onsubmit = async (e) => {
+    e.preventDefault();
+    if ($('#rPass').value !== $('#rPass2').value) return toast('As duas senhas não são iguais.', true);
+    try {
+      const r = await fetch('/api/admin/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: $('#rCode').value, new_password: $('#rPass').value }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      token = d.token;
+      try { localStorage.setItem('adminToken', token); } catch {}
+      toast('Senha nova salva! Anote em um lugar seguro.');
+      $('#resetCard').classList.add('hidden');
+      start();
+    } catch (err) { toast(err.message, true); }
+  };
+
   const STATUS = {
     draft: ['Rascunho', ''], active: ['Ativa', 'ok'], paused: ['Pausada', 'warn'], finished: ['Finalizada', 'red'],
     pending: ['Aguardando', 'warn'], paid: ['Pago', 'ok'], expired: ['Expirado', ''], cancelled: ['Cancelado', ''], paid_no_numbers: ['Pago s/ números', 'red'],
@@ -656,6 +673,19 @@
       </div>
       <div class="sticky-save"><button class="btn" id="saveS">💾 Salvar ajustes</button></div>
       </form>
+      <div class="card">
+        <h3>🔐 Senha do painel</h3>
+        <form id="pwForm">
+          <label class="lbl" for="pwCur">Senha atual</label>
+          <input class="input" id="pwCur" type="password" autocomplete="current-password" required>
+          <div class="grid2">
+            <div><label class="lbl" for="pwNew">Senha nova (mínimo 8)</label><input class="input" id="pwNew" type="password" autocomplete="new-password" minlength="8" required></div>
+            <div><label class="lbl" for="pwNew2">Repita a senha nova</label><input class="input" id="pwNew2" type="password" autocomplete="new-password" minlength="8" required></div>
+          </div>
+          <button class="btn ghost" style="margin-top:12px">Trocar senha</button>
+          <div class="help">Depois de trocar, quem estiver logado em outros aparelhos precisa entrar de novo.</div>
+        </form>
+      </div>
       <div class="card small muted">Banco: ${esc(health.database)} · <a href="#" id="logout">Sair do painel</a></div>`;
     maskPhone($('#waSet'));
     $('#logoBtn').onclick = () => $('#logoFile').click();
@@ -678,6 +708,17 @@
       try { await api('/admin/settings', { method: 'PUT', body: f }); toast('Ajustes salvos!'); go('settings'); } catch (err) { toast(err.message, true); }
     };
     $('#logout').onclick = (e) => { e.preventDefault(); logout(); };
+    $('#pwForm').onsubmit = async (e) => {
+      e.preventDefault();
+      if ($('#pwNew').value !== $('#pwNew2').value) return toast('As duas senhas novas não são iguais.', true);
+      try {
+        const r = await api('/admin/password', { method: 'POST', body: { current: $('#pwCur').value, new_password: $('#pwNew').value } });
+        token = r.token;
+        try { localStorage.setItem('adminToken', token); } catch {}
+        e.target.reset();
+        toast('Senha trocada! Anote em um lugar seguro.');
+      } catch (err) { toast(err.message, true); }
+    };
     const toggleBoxes = () => {
       const manual = view.querySelector('[name=payment_mode]:checked').value === 'pix_manual';
       $('#pixManualBox').classList.toggle('hidden', !manual);

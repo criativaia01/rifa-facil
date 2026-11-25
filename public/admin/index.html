@@ -17,6 +17,21 @@
         <input class="input" id="pass" type="password" autocomplete="current-password" required>
         <button class="btn" style="margin-top:14px">Entrar</button>
       </form>
+      <p class="center small" style="margin:14px 0 0"><a href="#" id="forgotLink">Esqueci a senha</a></p>
+    </div>
+    <div class="card hidden" id="resetCard">
+      <h2>🔑 Criar nova senha</h2>
+      <p class="help">Use o código de recuperação que você recebeu de quem instalou o site. Ele vale uma vez só.</p>
+      <form id="resetForm">
+        <label class="lbl" for="rCode">Código de recuperação</label>
+        <input class="input" id="rCode" autocomplete="one-time-code" autocapitalize="characters" required placeholder="XXXXX-XXXXX">
+        <label class="lbl" for="rPass">Senha nova (mínimo 8 caracteres)</label>
+        <input class="input" id="rPass" type="password" autocomplete="new-password" minlength="8" required>
+        <label class="lbl" for="rPass2">Repita a senha nova</label>
+        <input class="input" id="rPass2" type="password" autocomplete="new-password" minlength="8" required>
+        <button class="btn" style="margin-top:14px">Salvar senha nova e entrar</button>
+      </form>
+      <p class="center small" style="margin:14px 0 0"><a href="#" id="backLogin">Voltar para o login</a></p>
     </div>
   </section>
 
