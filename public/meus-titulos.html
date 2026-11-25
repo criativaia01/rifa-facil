@@ -73,7 +73,7 @@
               </div>
             </div>
             <div style="margin:10px 0">${st}</div>
-            <div class="numbers">${o.numbers.map((n) => `<span>${n}</span>`).join('')}</div>
+            ${o.numbers.length ? `<div class="numbers">${o.numbers.map((n) => `<span>${n}</span>`).join('')}</div>` : '<p class="small muted">🎲 Os números são sorteados assim que o pagamento for confirmado.</p>'}
             ${o.status === 'paid' && left > 0 ? `<button class="btn" style="margin-top:12px" data-spin="${i}">🎯 Girar roleta (${left} giro${left > 1 ? 's' : ''})</button>` : ''}
             ${o.spins_total > 0 && left === 0 ? '<p class="small muted">Você já usou todos os giros deste pedido.</p>' : ''}
           </div>`;

@@ -114,7 +114,9 @@
     const [s, health] = await Promise.all([api('/admin/stats'), api('/admin/health')]);
     view.innerHTML = `
       ${health.test_mode ? `<div class="card notice">🧪 <b>Modo de teste ligado:</b> as compras não cobram nada. Quando terminar, desligue em <b>Ajustes</b> e apague as compras de teste.</div>` : ''}
-      ${health.pending_manual ? `<a class="card notice" style="display:block;text-decoration:none" href="#" id="goPending">🔔 <b>${num(health.pending_manual)} pedido(s) aguardando sua confirmação de Pix.</b> Confira no app do banco e toque em Aprovar. ➜</a>` : ''}
+      ${health.pending_manual ? `<a class="card notice" style="display:block;text-decoration:none" href="#" id="goPending">🔔 <b>${num(health.pending_manual)} pedido(s) de Pix para conferir</b> (aguardando ou com prazo vencido nos últimos 3 dias). Confira no app do banco e toque em Aprovar nos que foram pagos. ➜</a>` : ''}
+      ${health.payment_mode === 'pix_manual' && health.reserve_minutes < 30 ? `<div class="card notice">⏱️ O prazo para pagar está em <b>${health.reserve_minutes} minutos</b>. Com Pix direto na conta, recomendamos <b>60 minutos</b> (Ajustes → Minutos para pagar o Pix), para dar tempo de o comprador pagar e de você conferir.</div>` : ''}
+      ${(health.overdue_draws || []).length ? `<div class="card notice">📅 A data do sorteio já passou e a campanha continua aberta: <b>${health.overdue_draws.map(esc).join(', ')}</b>. Faça o sorteio ou atualize a data em Campanhas.</div>` : ''}
       ${!health.test_mode && (health.payment_mode === 'pix_manual' ? !health.pix_key_ok : !health.mercado_pago) ? `<div class="card notice">⚠️ O recebimento ainda não está configurado, então ninguém consegue comprar. Vá em <b>Ajustes → Como você quer receber</b> e cadastre sua chave Pix (qualquer banco) ou o Mercado Pago.</div>` : ''}
       <details class="card" ${s.campaigns.length ? '' : 'open'}>
         <summary style="cursor:pointer;font-weight:700">🚀 Guia rápido: deixe seu site pronto</summary>
@@ -154,7 +156,7 @@
         <div class="link-box"><input class="input" id="waOut" readonly placeholder="O link aparece aqui"><button class="btn sm" id="waCopy">Copiar</button></div>
       </div>`;
     $('#newCamp').onclick = () => go('camps', 'new');
-    if ($('#goPending')) $('#goPending').onclick = (e) => { e.preventDefault(); go('orders', { status: 'pending' }); };
+    if ($('#goPending')) $('#goPending').onclick = (e) => { e.preventDefault(); go('orders', {}); };
     view.querySelectorAll('[data-edit]').forEach((a) => a.onclick = (e) => { e.preventDefault(); go('camps', a.dataset.edit); });
     const settingsNow = await api('/admin/settings');
     const n = $('#waNum'); const m = $('#waMsg'); const out = $('#waOut');
