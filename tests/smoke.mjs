@@ -241,7 +241,7 @@ await test('Pix direto na conta (qualquer banco): código válido, QR e aprovaç
   assert.equal(v.pix_code.slice(-4), crc16(v.pix_code.slice(0, -4)));
   assert.ok(v.pix_qr_svg.startsWith('<svg'));
   assert.equal((await call('POST', `/dev/pay/${o.data.id}`)).status, 400); // não dá para "simular" pedido real
-  const found = await call('GET', `/admin/orders?q=${v.code}`, null, token);
+  const found = await call('GET', `/admin/orders?q=%23${v.code}`, null, token);
   assert.equal(found.data.orders.length, 1);
   const h = await call('GET', '/admin/health', null, token);
   assert.ok(h.data.pending_manual >= 1);
