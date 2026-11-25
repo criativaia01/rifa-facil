@@ -47,7 +47,6 @@
 
       function render(o) {
         if (stopTimer) stopTimer();
-        const proofMsg = (o) => `Olá! Paguei o Pix do pedido #${o.code} (${App.brl(o.amount)}, ${o.quantity} título(s) na campanha ${o.campaign.title}). Nome: ${o.name}. Segue o comprovante:`;
         if (o.status === 'pending') {
           const qr = o.pix_qr_base64
             ? `<img src="data:image/png;base64,${o.pix_qr_base64}" alt="QR Code do Pix">`
@@ -64,20 +63,13 @@
                 <input class="input" id="pixCode" readonly value="${App.esc(o.pix_code || '')}" aria-label="Código Pix Copia e Cola">
                 <button type="button" class="btn sm" id="copyBtn">Copiar</button>
               </div>
-              ${o.manual ? `
-                <div class="notice" style="margin-top:14px;text-align:left">
-                  <b>Depois de pagar:</b> toque no botão verde e envie o comprovante pelo WhatsApp. Assim que o organizador confirmar, seus números aparecem aqui como pagos.
-                </div>
-                ${settings.whatsapp ? `<a class="btn wa" style="margin-top:10px" target="_blank" rel="noopener" href="${App.waLink(settings.whatsapp, proofMsg(o))}">📎 Já paguei: enviar comprovante</a>` : ''}
-              ` : `<p class="small muted" style="margin-top:14px">⏳ Assim que o pagamento for aprovado esta página atualiza sozinha.</p>`}
+              ${o.manual ? '' : '<p class="small muted" style="margin-top:14px">⏳ Assim que o pagamento for aprovado esta página atualiza sozinha.</p>'}
               ${o.mock ? `<button type="button" class="btn ok" id="mockPay" style="margin-top:8px">✅ Simular pagamento (modo de teste)</button>` : ''}
             </div>
             <div class="card small muted center">
               🎲 Seus <b>${App.num(o.quantity)} números</b> serão sorteados automaticamente e aparecem aqui assim que o pagamento for confirmado.
             </div>`;
           stopTimer = App.countdown(App.$('#timer'), o.expires_at, () => setTimeout(load, 1500));
-          const waFloat = document.querySelector('.wa-float');
-          if (waFloat && o.manual) waFloat.classList.add('hidden'); // o botão de comprovante já leva ao WhatsApp
           App.$('#copyBtn').onclick = () => App.copy(o.pix_code || '');
           if (o.mock) App.$('#mockPay').onclick = async () => {
             await App.api('/dev/pay/' + o.id, { method: 'POST' });
@@ -106,8 +98,6 @@
             <div class="status-big">⌛</div>
             <h2>Pedido não concluído</h2>
             <p class="muted">${msg}</p>
-            ${o.manual && o.status === 'expired' && settings.whatsapp ? `<p class="small">Já pagou? Envie o comprovante que o organizador confirma seu pedido.</p>
-              <a class="btn wa" style="margin-bottom:10px" target="_blank" rel="noopener" href="${App.waLink(settings.whatsapp, proofMsg(o))}">📎 Enviar comprovante</a>` : ''}
             <a class="btn" href="/c/${encodeURIComponent(o.campaign.slug)}">Fazer novo pedido</a>
           </div>`;
       }

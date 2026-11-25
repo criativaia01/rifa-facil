@@ -621,7 +621,7 @@
       <div class="card">
         <h3>💳 Como você quer receber</h3>
         <label class="check pay-opt"><input type="radio" name="payment_mode" value="pix_manual" ${s.payment_mode === 'pix_manual' ? 'checked' : ''}>
-          <span><b>Pix direto na minha conta</b> (Inter, Nubank, Caixa, qualquer banco)<br><span class="help">O comprador paga na sua chave Pix e manda o comprovante no seu WhatsApp. Você confere no app do banco e toca em <b>Aprovar</b> em Pedidos. Não precisa de CNPJ nem de cadastro em nada.</span></span></label>
+          <span><b>Pix direto na minha conta</b> (Inter, Nubank, Caixa, qualquer banco)<br><span class="help">O comprador paga na sua chave Pix. Você confere no app do banco e toca em <b>Aprovar</b> em Pedidos (o painel avisa quando há pedidos aguardando). Não precisa de CNPJ nem de cadastro em nada.</span></span></label>
         <label class="check pay-opt"><input type="radio" name="payment_mode" value="mercadopago" ${s.payment_mode !== 'pix_manual' ? 'checked' : ''}>
           <span><b>Mercado Pago (automático)</b><br><span class="help">A confirmação é sozinha, sem você aprovar. Precisa de conta no Mercado Pago e do token de acesso.</span></span></label>
 
