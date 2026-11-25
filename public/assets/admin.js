@@ -176,7 +176,7 @@
           ${c.images && c.images[0] ? `<img src="${esc(c.images[0])}" alt="">` : '<div class="ph"></div>'}
           <div>
             <b>${esc(c.title)}</b> ${badge(c.status)}
-            <div class="help">${brl(c.price)} · ${num(c.counts.paid)} pagos · ${num(c.counts.reserved)} reservados · ${num(c.total_numbers)} no total</div>
+            <div class="help">${brl(c.price)} · ${num(c.counts.paid)} pagos · ${num(c.counts.reserved)} aguardando Pix · ${num(c.total_numbers)} no total</div>
           </div>
           <button class="btn sm ghost" data-edit="${c.id}">Editar</button>
         </div>`).join('') : '<div class="empty">Nenhuma campanha ainda.</div>'}`;
@@ -208,7 +208,7 @@
         <b>Link da campanha</b> ${badge(c.status)}
         <div class="link-box"><input class="input" readonly value="${esc(link)}"><button class="btn sm" id="cpLink">Copiar</button>
         <a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(c.title + ' ' + link)}">Enviar</a></div>
-        <div class="help">${num(c.counts.paid)} números pagos · ${num(c.counts.reserved)} reservados aguardando Pix</div>
+        <div class="help">${num(c.counts.paid)} números pagos · ${num(c.counts.reserved)} em pedidos aguardando Pix</div>
       </div>` : ''}
 
       <form id="cform">
@@ -449,7 +449,7 @@
       if (n === '') return;
       const r = await api(`/admin/campaigns/${id}/number/${n}`);
       $('#lookOut').innerHTML = r.sold
-        ? `Número ${esc(n)}: <b>${esc(r.name)}</b> — ${esc(r.phone)} (${r.status === 'paid' ? 'pago' : 'reservado'}) <a href="${waLink(r.phone)}" target="_blank" rel="noopener">WhatsApp</a>`
+        ? `Número ${esc(n)}: <b>${esc(r.name)}</b> — ${esc(r.phone)} (pago) <a href="${waLink(r.phone)}" target="_blank" rel="noopener">WhatsApp</a>`
         : `Número ${esc(n)} ainda não foi vendido.`;
     };
   }
@@ -662,7 +662,7 @@
         <div class="help" style="margin-top:10px">Endereço de aviso (webhook), já enviado automaticamente em cada Pix: <code>${esc(location.origin)}/api/webhook/mercadopago</code></div>
         </div>
         <label class="lbl">Minutos para pagar o Pix</label><input class="input" name="reserve_minutes" type="number" min="5" max="1440" value="${s.reserve_minutes}">
-        <div class="help">Depois desse tempo, os números reservados e não pagos voltam a ficar disponíveis. Com Pix direto na conta, use <b>60 minutos ou mais</b>, para dar tempo de você conferir. Mesmo depois de expirado, você ainda pode aprovar um pedido pago.</div>
+        <div class="help">Prazo para o comprador pagar. Não há reserva de números: eles só são sorteados quando o pagamento é confirmado. Com Pix direto na conta, use <b>60 minutos ou mais</b>, para dar tempo de você conferir. Mesmo depois de expirado, você ainda pode aprovar um pedido pago.</div>
       </div>
       <div class="card" style="border:2px solid ${s.test_mode ? '#f59e0b' : 'transparent'}">
         <h3>🧪 Modo de teste</h3>

@@ -11,6 +11,11 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+/* Sem zoom ao tocar duas vezes (o zoom com dois dedos continua funcionando). */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+a, button, input, select, textarea, label, summary, .pkg { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* No iPhone, campos com letra menor que 16px dão zoom ao tocar. */
+input, select, textarea { font-size: 16px; }
 body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   background: var(--bg);
@@ -147,7 +152,7 @@ label.lbl { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14p
 .qr { background: #fff; padding: 10px; border-radius: 12px; width: 230px; height: 230px; margin: 10px auto; display: flex; align-items: center; justify-content: center; color: #111; font-size: 13px; text-align: center; }
 .qr img { width: 100%; height: 100%; }
 .copy-box { display: flex; gap: 8px; }
-.copy-box input { font-size: 12px; }
+.copy-box input { font-size: 16px; text-overflow: ellipsis; }
 .timer { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .status-big { font-size: 46px; }
 
@@ -236,7 +241,7 @@ body { font-size: 16px; }
 .pkg .s { font-size: 12px; letter-spacing: .5px; }
 .pkg .tag { font-size: 12px; padding: 3px 10px; top: -12px; }
 .buy-row { gap: 10px; }
-.qty button { width: 52px; height: 58px; font-size: 26px; }
+.qty button { width: 52px; height: 58px; font-size: 26px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .qty input { font-size: 20px; }
 .buy-btn { font-size: 16px; padding: 10px; }
 .buy-btn small { font-size: 18px; }

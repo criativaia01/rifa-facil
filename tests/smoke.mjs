@@ -68,16 +68,18 @@ await test('roleta acima de 100% é recusada', async () => {
   assert.equal(r.status, 400);
 });
 
-await test('compra gera Pix e reserva números únicos', async () => {
+await test('compra gera Pix sem reservar números (sorteados só no pagamento)', async () => {
   const r = await call('POST', '/orders', { campaign_id: camp.id, quantity: 30, name: 'João da Silva', phone: '(11) 98888-7777' });
   assert.equal(r.status, 200, r.data.error);
   orderId = r.data.id;
   const o = await call('GET', `/orders/${orderId}`);
   assert.equal(o.data.status, 'pending');
-  assert.equal(o.data.numbers.length, 30);
-  assert.equal(new Set(o.data.numbers).size, 30);
+  assert.equal(o.data.numbers.length, 0);
   assert.equal(o.data.amount, 15);
   assert.ok(o.data.pix_code);
+  const pub = (await call('GET', '/campaigns/moto-titan-0km')).data;
+  assert.equal(pub.progress, 0); // barra mostra só o que foi pago
+  assert.equal(pub.available, 970); // mas não deixa vender além do total
 });
 
 await test('telefone inválido e quantidade fora do limite são recusados', async () => {
@@ -105,6 +107,8 @@ await test('pagamento aprovado libera números e giros da roleta', async () => {
   const o = await call('GET', `/orders/${orderId}`);
   assert.equal(o.data.status, 'paid');
   assert.equal(o.data.spins_total, 3);
+  assert.equal(o.data.numbers.length, 30);
+  assert.equal(new Set(o.data.numbers).size, 30);
 });
 
 await test('roleta: giro premiado e limite de giros', async () => {
@@ -125,12 +129,11 @@ await test('meus títulos por telefone', async () => {
   assert.equal(r.data[0].numbers.length, 30);
 });
 
-await test('reserva expirada libera os números', async () => {
+await test('pedido expirado ainda pode ser aprovado se pagar depois', async () => {
   const r = await call('POST', '/orders', { campaign_id: camp.id, quantity: 20, name: 'Maria', phone: '21977776666' });
   await db.update('orders', { id: r.data.id }, { expires_at: new Date(Date.now() - 1000).toISOString() });
   const o = await call('GET', `/orders/${r.data.id}`);
   assert.equal(o.data.status, 'expired');
-  assert.equal(await db.count('tickets', { order_id: r.data.id }), 0);
   // Pagamento atrasado: aprovação manual reserva novos números
   await call('POST', `/admin/orders/${r.data.id}/approve`, {}, token);
   const o2 = await call('GET', `/orders/${r.data.id}`);
@@ -158,14 +161,14 @@ await test('vendas simultâneas nunca repetem número e respeitam o limite', asy
   const c = (await call('POST', '/admin/campaigns', { title: 'Pequena', price: 1, total_numbers: 100, status: 'active' }, token)).data;
   const results = await Promise.all(Array.from({ length: 12 }, (_, i) =>
     call('POST', '/orders', { campaign_id: c.id, quantity: 10, name: 'P' + i, phone: `1199999${String(i).padStart(4, '0')}` })));
-  const ok = results.filter((r) => r.status === 200).length;
-  if (ok !== 10) console.log(results.map((r) => r.data.error || 'ok'));
+  const ok = results.filter((r) => r.status === 200);
+  assert.equal(ok.length, 10);
+  assert.equal((await call('GET', '/campaigns/pequena')).data.available, 0);
+  await Promise.all(ok.map((r) => call('POST', `/dev/pay/${r.data.id}`)));
   const tickets = await db.select('tickets', { where: { campaign_id: c.id } });
-  assert.equal(new Set(tickets.map((t) => t.number)).size, tickets.length);
-  assert.ok(tickets.length <= 100);
-  assert.equal(ok, 10);
-  const pub = await call('GET', '/campaigns/pequena');
-  assert.equal(pub.data.available, 0);
+  assert.equal(tickets.length, 100);
+  assert.equal(new Set(tickets.map((t) => t.number)).size, 100);
+  assert.equal((await call('GET', '/campaigns/pequena')).data.progress, 100);
 });
 
 await test('sorteio pelo número mais próximo e aleatório', async () => {

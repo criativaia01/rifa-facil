@@ -24,7 +24,7 @@
         <label class="lbl" for="ckEmail">E-mail <span class="muted">(opcional, para o comprovante)</span></label>
         <input class="input" id="ckEmail" type="email" autocomplete="email" placeholder="voce@email.com">
         <div id="ckConsent"></div>
-        <button class="btn" style="margin-top:12px" id="ckBtn">Concluir reserva ➜</button>
+        <button class="btn" style="margin-top:12px" id="ckBtn">Gerar Pix ➜</button>
         <p class="small muted center" style="margin:10px 0 0">Pagamento via Pix. <a href="/como-funciona" target="_blank">Como funciona?</a></p>
       </form>
     </div>
@@ -237,8 +237,36 @@
         markSelected();
       };
       setQty(qty);
-      App.$('#minus').onclick = () => setQty(qty - 1);
-      App.$('#plus').onclick = () => setQty(qty + 1);
+      // Segurar o − ou o + muda a quantidade cada vez mais rápido.
+      const holdButton = (btn, dir) => {
+        let timer = null;
+        let started = 0;
+        let pressed = false;
+        const step = () => {
+          const held = Date.now() - started;
+          const amount = held > 3000 ? 100 : held > 1800 ? 25 : held > 900 ? 5 : 1;
+          const before = qty;
+          setQty(qty + dir * amount);
+          if (qty === before) return stop();
+          timer = setTimeout(step, held > 900 ? 70 : 140);
+        };
+        const stop = () => { clearTimeout(timer); timer = null; };
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          pressed = true;
+          started = Date.now();
+          setQty(qty + dir);
+          stop();
+          timer = setTimeout(step, 400);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, stop));
+        btn.addEventListener('contextmenu', (e) => e.preventDefault());
+        // Teclado (Enter/Espaço) continua funcionando.
+        btn.addEventListener('click', (e) => { if (pressed) { pressed = false; return; } if (e.detail === 0) setQty(qty + dir); });
+      };
+      holdButton(App.$('#minus'), -1);
+      holdButton(App.$('#plus'), +1);
+      qtyInput.addEventListener('focus', () => qtyInput.select()); // tocar no número já seleciona para digitar
       qtyInput.onchange = () => setQty(parseInt(qtyInput.value.replace(/\D/g, ''), 10));
       pkgButtons.forEach((b) => b.onclick = () => setQty(parseInt(b.dataset.add, 10)));
 
@@ -272,7 +300,7 @@
         } catch (err) {
           App.toast(err.message, true);
           btn.disabled = false;
-          btn.textContent = 'Concluir reserva ➜';
+          btn.textContent = 'Gerar Pix ➜';
         }
       };
     })();

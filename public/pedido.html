@@ -56,7 +56,7 @@
             <div class="card center">
               <div class="small muted">Pedido <b>#${o.code}</b></div>
               <h2 style="margin:6px 0">Pague ${App.brl(o.amount)} com Pix</h2>
-              <p class="muted small" style="margin:0">Seus números estão reservados por</p>
+              <p class="muted small" style="margin:0">Pague em até</p>
               <div class="timer" id="timer">--:--</div>
               <div class="qr">${qr}</div>
               <p class="small">No app do seu banco, escolha <b>Pix → Ler QR Code</b> ou <b>Pix Copia e Cola</b> e cole o código:</p>
@@ -72,9 +72,8 @@
               ` : `<p class="small muted" style="margin-top:14px">⏳ Assim que o pagamento for aprovado esta página atualiza sozinha.</p>`}
               ${o.mock ? `<button type="button" class="btn ok" id="mockPay" style="margin-top:8px">✅ Simular pagamento (modo de teste)</button>` : ''}
             </div>
-            <div class="card small muted">
-              <b>Seus números reservados:</b>
-              <div class="numbers" style="margin-top:8px">${o.numbers.map((n) => `<span>${n}</span>`).join('')}</div>
+            <div class="card small muted center">
+              🎲 Seus <b>${App.num(o.quantity)} números</b> serão sorteados automaticamente e aparecem aqui assim que o pagamento for confirmado.
             </div>`;
           stopTimer = App.countdown(App.$('#timer'), o.expires_at, () => setTimeout(load, 1500));
           const waFloat = document.querySelector('.wa-float');
@@ -101,7 +100,7 @@
             </div>`;
           return;
         }
-        const msg = { expired: 'O tempo para pagamento acabou e os números foram liberados.', cancelled: 'Este pedido foi cancelado.' }[o.status] || 'Pedido indisponível.';
+        const msg = { expired: 'O prazo para pagamento acabou.', cancelled: 'Este pedido foi cancelado.' }[o.status] || 'Pedido indisponível.';
         app.innerHTML = header(o) + `
           <div class="card center">
             <div class="status-big">⌛</div>
