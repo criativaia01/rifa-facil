@@ -202,6 +202,17 @@ const App = (() => {
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
     meta.content = t.vars['--card'];
+    setFavicon(t.vars['--primary'], t.vars['--on-primary']);
+  }
+
+  // Ícone da aba na cor principal do site (o arquivo /favicon.svg fica como padrão).
+  function setFavicon(color, ink) {
+    if (!/^#[0-9a-f]{6}$/i.test(color || '') || !/^#[0-9a-f]{6}$/i.test(ink || '')) return;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="${color}" d="M6 5h20a2.5 2.5 0 0 1 2.5 2.5V12a4 4 0 0 0 0 8v4.5A2.5 2.5 0 0 1 26 27H6a2.5 2.5 0 0 1-2.5-2.5V20a4 4 0 0 0 0-8V7.5A2.5 2.5 0 0 1 6 5z"/><path stroke="${ink}" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0.1 3.2" d="M21 8.5v15"/><path fill="${ink}" d="M12.5 10.2l1.7 3.5 3.8.5-2.8 2.6.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.6 3.8-.5z"/></svg>`;
+    let link = document.querySelector('link[rel="icon"]');
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+    link.type = 'image/svg+xml';
+    link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
   }
 
   function applyTheme(s) {
