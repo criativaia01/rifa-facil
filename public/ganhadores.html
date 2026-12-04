@@ -2,8 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ganhadores</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
@@ -12,24 +15,27 @@
   <script>
     (async () => {
       await App.init();
+      const I = App.icon;
       const app = App.$('#app');
       try {
         const w = await App.api('/winners');
-        app.innerHTML = `
-          <div class="card">
-            <h2>🏆 Ganhadores dos sorteios</h2>
+        app.innerHTML = App.pageHead({ eyebrow: 'Transparência', icon: 'shield', title: 'Ganhadores', lead: 'Resultados dos sorteios e dos prêmios instantâneos. Para proteger a privacidade, mostramos só o primeiro nome abreviado.' }) + `
+          <section class="card">
+            <h2 class="card-title">${I('trophy')}Sorteios realizados</h2>
             ${w.campaigns.length ? w.campaigns.map((c) => `
-              <a class="list-item won" href="/c/${encodeURIComponent(c.slug)}" style="text-decoration:none">
-                <span class="n">${c.winner.number}</span><span>${App.esc(c.title)}</span><span>${App.esc(c.winner.name)} 🏆</span>
-              </a>`).join('') : '<div class="empty">Nenhum sorteio finalizado ainda.</div>'}
-          </div>
-          <div class="card">
-            <h2>⚡ Prêmios instantâneos</h2>
+              <a class="list-item" href="/c/${encodeURIComponent(c.slug)}">
+                <span class="n">${c.winner.number}</span>
+                <span><b>${App.esc(c.winner.name)}</b><br><span class="meta">${App.esc(c.title)}</span></span>
+                ${I('chevron-right')}
+              </a>`).join('') : `<div class="empty-state">${I('trophy')}<p>Nenhum sorteio finalizado ainda.</p></div>`}
+          </section>
+          <section class="card">
+            <h2 class="card-title">${I('zap')}Prêmios instantâneos</h2>
             ${w.instant.length ? w.instant.map((s) => `
-              <div class="list-item"><span>🎯</span><span>${App.esc(s.prize)}<br><span class="muted small">${App.esc(s.campaign)}</span></span><span>${App.esc(s.name)}</span></div>`).join('') : '<div class="empty">Ainda não há ganhadores na roleta.</div>'}
-          </div>`;
+              <div class="list-item"><span class="ic">${I('wheel')}</span><span><b>${App.esc(s.prize)}</b><br><span class="meta">${App.esc(s.campaign)}</span></span><span>${App.esc(s.name)}</span></div>`).join('') : `<div class="empty-state">${I('wheel')}<p>Ainda não há ganhadores na roleta.</p></div>`}
+          </section>`;
       } catch (e) {
-        app.innerHTML = `<div class="empty">${App.esc(e.message)}</div>`;
+        app.innerHTML = `<div class="empty-state">${I('alert')}<h2>Não foi possível carregar</h2><p>${App.esc(e.message)}</p></div>`;
       }
     })();
   </script>

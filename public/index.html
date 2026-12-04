@@ -2,8 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Campanhas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
@@ -13,36 +16,95 @@
     (async () => {
       await App.init();
       const app = App.$('#app');
+      // Carrega as campanhas sem recarregar a página (também usado no "Tentar de novo").
+      async function load() {
       try {
         const list = await App.api('/campaigns');
         if (!list.length) {
-          app.innerHTML = '<div class="empty"><h2>Nenhuma campanha no momento</h2><p>Volte em breve!</p></div>';
+          app.innerHTML = `
+            <section class="empty-campaigns">
+              <div class="empty-ticket" aria-hidden="true">${App.icon('ticket')}</div>
+              <p class="eyebrow"><span class="live-dot"></span> Um novo sorteio está a caminho</p>
+              <h1>Estamos preparando<br>a próxima campanha.</h1>
+              <p class="empty-copy">Volte em breve para conhecer os prêmios e participar.</p>
+              <a class="text-link" href="/como-funciona">Entenda como funciona ${App.icon('arrow-up-right')}</a>
+            </section>`;
           return;
         }
-        const label = { active: ['Comprar', 'ok'], paused: ['Pausada', 'warn'], finished: ['Finalizada', ''] };
-        app.innerHTML = `<h1 class="page-title">Campanhas</h1><div class="camp-grid">` + list.map((c, i) => {
+        const label = { active: ['Em andamento', 'ok'], paused: ['Pausada', 'warn'], finished: ['Finalizada', ''] };
+        const activeCount = list.filter((c) => c.status === 'active').length;
+        const cards = list.map((c, i) => {
           const [txt, cls] = label[c.status] || ['', ''];
           return `
-          <a class="camp-card ${i === 0 && c.status === 'active' ? 'featured' : ''}" href="/c/${encodeURIComponent(c.slug)}">
-            <div class="img" role="img" aria-label="${App.esc(c.title)}" style="background-image:url('${App.esc(c.images[0] || '')}')">
-              <span class="badge ${cls}">${txt === 'Comprar' ? '🔥 Comprar' : txt}</span>
-            </div>
-            <div class="body">
-              <h2>${App.esc(c.title)}</h2>
-              ${c.subtitle ? `<div class="muted small">${App.esc(c.subtitle)}</div>` : ''}
-              <div class="row" style="margin-top:8px">
-                <span class="small">Por apenas <b>${App.brl(c.price)}</b></span>
-                <span class="spacer"></span>
-                ${c.winner ? `<span class="small">🏆 ${App.esc(c.winner.name)} — nº ${c.winner.number}</span>` : ''}
+            <a class="camp-card ${i === 0 && c.status === 'active' ? 'featured' : ''}" data-status="${App.esc(c.status)}" href="/c/${encodeURIComponent(c.slug)}">
+              <div class="img${c.images[0] ? '' : ' no-photo'}" role="img" aria-label="${App.esc(c.title)}"${c.images[0] ? ` style="background-image:url('${App.esc(c.images[0])}')"` : ''}>
+                ${c.images[0] ? '' : App.icon('image')}
+                <span class="badge ${cls}"><i></i>${txt}</span>
+                ${c.featured ? `<span class="image-note">${App.icon('star')}Destaque</span>` : ''}
               </div>
-              ${c.show_progress && c.status === 'active' ? `<div class="progress" style="margin-top:10px"><div style="width:${c.progress}%"></div></div>` : ''}
-              ${c.status === 'active' ? '<span class="btn cta">Participar agora ➜</span>' : ''}
+              <div class="body">
+                <div class="card-kicker"><span>${c.status === 'active' ? 'Participe agora' : 'Campanha'}</span>${c.winner ? `<span class="winner-note">${App.icon('trophy')}${App.esc(c.winner.name)}</span>` : ''}</div>
+                <h2>${App.esc(c.title)}</h2>
+                ${c.subtitle ? `<p class="card-subtitle">${App.esc(c.subtitle)}</p>` : ''}
+                <div class="campaign-price"><span>Valor por número</span><strong>${App.brl(c.price)}</strong></div>
+                ${c.show_progress && c.status === 'active' ? `<div class="campaign-progress"><div class="progress" role="progressbar" aria-label="Porcentagem vendida" aria-valuenow="${c.progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${c.progress}%"></span></div><div class="progress-caption"><span>${c.progress}% vendido</span><span>${App.num(c.available)} disponíveis</span></div></div>` : ''}
+                <span class="card-cta">${c.status === 'active' ? 'Ver campanha' : c.status === 'finished' ? `Ver ganhador${c.winner ? ` · nº ${c.winner.number}` : ''}` : 'Ver campanha'} <b>${App.icon('arrow-up-right')}</b></span>
+              </div>
+            </a>`;
+        }).join('');
+        app.innerHTML = `
+          <section class="market-intro">
+            <div>
+              <p class="eyebrow"><span class="live-dot"></span> Campanhas de prêmios</p>
+              <h1>Uma boa chance<br>muda o <em>dia inteiro.</em></h1>
+              <p class="intro-copy">Escolha uma campanha, participe pelo Pix e acompanhe seus números por aqui.</p>
+              <div class="trust-row">
+                <span>${App.icon('shield')}Pagamento via Pix</span>
+                <span>${App.icon('dice')}Números sorteados pelo sistema</span>
+                <span>${App.icon('file')}Regulamento em cada campanha</span>
+              </div>
             </div>
-          </a>`;
-        }).join('') + '</div>';
+            <a class="market-aside" href="/como-funciona">
+              ${App.icon('help')}
+              <span class="aside-title">Simples de participar.<br>Fácil de acompanhar.</span>
+              <span class="aside-link">Como funciona ${App.icon('arrow-right')}</span>
+            </a>
+          </section>
+          <section class="campaign-section" aria-labelledby="campaignHeading">
+            <div class="listing-head">
+              <div><p class="eyebrow">Escolha a sua</p><h2 id="campaignHeading">Campanhas</h2></div>
+              <div class="campaign-filters" role="group" aria-label="Filtrar campanhas">
+                <button class="campaign-filter ${activeCount ? 'is-active' : ''}" type="button" data-filter="active">Abertas <span>${activeCount}</span></button>
+                <button class="campaign-filter ${activeCount ? '' : 'is-active'}" type="button" data-filter="all">Todas <span>${list.length}</span></button>
+              </div>
+            </div>
+            <div class="camp-grid">${cards}</div>
+            <p class="filter-empty hidden" role="status">Não há campanhas abertas agora. Confira as encerradas em “Todas”.</p>
+          </section>`;
+        const filterButtons = [...app.querySelectorAll('[data-filter]')];
+        const campaignCards = [...app.querySelectorAll('.camp-card')];
+        const filterCards = (filter) => {
+          filterButtons.forEach((button) => {
+            const selected = button.dataset.filter === filter;
+            button.classList.toggle('is-active', selected);
+            button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+          });
+          let visible = 0;
+          campaignCards.forEach((card) => {
+            const show = filter === 'all' || card.dataset.status === 'active';
+            card.classList.toggle('hidden', !show);
+            if (show) visible++;
+          });
+          App.$('.filter-empty', app).classList.toggle('hidden', visible > 0);
+        };
+        filterButtons.forEach((button) => button.addEventListener('click', () => filterCards(button.dataset.filter)));
+        filterCards(activeCount ? 'active' : 'all');
       } catch (e) {
-        app.innerHTML = `<div class="empty">${App.esc(e.message)}</div>`;
+        app.innerHTML = `<div class="empty-state">${App.icon('alert')}<h2>Não foi possível carregar</h2><p>${App.esc(e.message)}</p><button type="button" class="btn outline" id="retry">${App.icon('refresh')}Tentar de novo</button></div>`;
+        App.$('#retry').onclick = () => { app.innerHTML = '<div class="skeleton">Carregando…</div>'; load(); };
       }
+      }
+      load();
     })();
   </script>
 </body>

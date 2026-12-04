@@ -2,8 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Informações legais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
@@ -12,76 +15,278 @@
   <script>
     (async () => {
       const s = await App.init();
+      const I = App.icon;
       const app = App.$('#app');
       const page = location.pathname.replace(/\/+$/, '').split('/').pop() || 'termos';
       const esc = App.esc;
-      const owner = esc(s.company_name || s.site_name);
-      const doc = s.company_document ? ` (${esc(s.company_document)})` : '';
+      const UPDATED = '04/12/2026';
+
+      // Dados do responsável (preenchidos em Painel → Ajustes).
+      const site = `<b>${esc(s.site_name)}</b>`;
+      const owner = `<b>${esc(s.company_name || s.site_name)}</b>`;
+      const doc = s.company_document ? `, inscrito(a) sob ${esc(s.company_document)}` : '';
+      const where = [s.company_address, s.company_city].filter(Boolean).map(esc).join(', ');
+      const address = where ? `, com endereço em ${where}` : '';
       const contact = [
         s.whatsapp ? `WhatsApp <a href="${App.waLink(s.whatsapp)}" target="_blank" rel="noopener">${esc(s.whatsapp)}</a>` : '',
         s.contact_email ? `e-mail <a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : '',
-      ].filter(Boolean).join(' ou ') || 'os canais informados no site';
+      ].filter(Boolean).join(' ou ') || 'os canais de atendimento informados no site';
+      const dpo = s.dpo_name || s.dpo_email
+        ? `${esc(s.dpo_name || 'Encarregado de dados')}${s.dpo_email ? `, pelo e-mail <a href="mailto:${esc(s.dpo_email)}">${esc(s.dpo_email)}</a>` : ''}`
+        : `o próprio responsável pelo site, pelo ${contact}`;
+      const auth = s.authorization_number
+        ? `As campanhas são realizadas com a autorização nº <b>${esc(s.authorization_number)}</b>, cujo número também aparece no rodapé de todas as páginas.`
+        : 'O organizador é o responsável por obter e manter válidas, antes de iniciar cada campanha, as autorizações exigidas pela legislação. Quando houver certificado de autorização, o número é informado no rodapé e no regulamento da campanha.';
       const minutes = s.reserve_minutes || 15;
-      const custom = { termos: s.terms_text, privacidade: s.privacy_text, reembolso: s.refund_text }[page];
+      const pay = s.payment_mode === 'pix_manual'
+        ? 'Pix pago diretamente na conta do organizador, conferido manualmente'
+        : 'Pix processado pelo Mercado Pago, com confirmação automática';
+      const law = (t) => `<p class="law">${t}</p>`;
 
       const pages = {
-        termos: ['Termos de uso', `
-          <p>Estes termos valem para quem usa o site <b>${esc(s.site_name)}</b>, mantido por <b>${owner}</b>${doc}. Ao participar de uma campanha, você concorda com eles.</p>
-          <h2>1. Quem pode participar</h2>
-          <p>Somente pessoas com <b>18 anos ou mais</b>, com dados verdadeiros. Participações de menores ou com dados falsos podem ser canceladas.</p>
-          <h2>2. Como funciona a participação</h2>
+        regulamento: ['Regulamento geral', 'file', `
+          <p>Este regulamento vale para todas as campanhas do site ${site}, organizadas por ${owner}${doc}${address}. Cada campanha tem também a sua página, com prêmio, preço, quantidade de números, data e forma do sorteio. Se houver diferença, vale o que estiver na página da campanha.</p>
+          <div class="legal-summary">
+            <b>Em resumo</b>
+            <ul>
+              <li>Só maiores de 18 anos podem participar.</li>
+              <li>Os números são sorteados pelo sistema, sem repetição, só depois do pagamento.</li>
+              <li>O prêmio é entregue em até <b>30 dias</b> após o sorteio, sem custo para o ganhador.</li>
+              <li>O ganhador tem <b>180 dias</b> para reclamar o prêmio.</li>
+              <li>Se a campanha for cancelada, todos recebem o dinheiro de volta.</li>
+            </ul>
+          </div>
+
+          <h2>${I('shield')}1. Organizador e autorização</h2>
+          <p>${auth}</p>
+          ${law('Lei nº 5.768/1971, arts. 1º e 4º, e Decreto nº 70.951/1972.')}
+
+          <h2>${I('user')}2. Quem pode participar</h2>
           <ul>
-            <li>Você escolhe a quantidade de títulos, informa nome e telefone e paga via Pix.</li>
-            <li>Os números são <b>sorteados automaticamente</b> pelo sistema; não é possível escolher números.</li>
-            <li>Depois de gerar o Pix, você tem <b>${minutes} minutos</b> para pagar. Não há reserva de números: eles são sorteados automaticamente só quando o pagamento é confirmado.</li>
-            <li>A participação só vale depois que o pagamento é confirmado.</li>
+            <li>Pessoas físicas com <b>18 anos ou mais</b>, com dados verdadeiros. É proibida a venda de bilhetes e equivalentes a crianças e adolescentes.</li>
+            <li>O telefone informado identifica o participante. Para receber o prêmio, o ganhador apresenta um documento oficial com foto, com o mesmo nome do cadastro.</li>
           </ul>
-          <h2>3. Sorteio e prêmios</h2>
-          <p>A data, a forma do sorteio e os prêmios estão descritos no regulamento de cada campanha. O resultado é divulgado na página da campanha e em "Ganhadores". O ganhador é contatado pelo telefone informado na compra.</p>
-          <h2>4. Prêmios instantâneos e números grátis</h2>
-          <p>Quando a campanha tiver roleta, títulos premiados ou números grátis, as regras e a quantidade de prêmios aparecem na página da campanha. Números grátis são limitados a um resgate por telefone em cada promoção.</p>
-          <h2>5. Responsabilidades</h2>
-          <p>O organizador é responsável pela realização dos sorteios, pela entrega dos prêmios e pela regularidade das campanhas perante a lei. O participante é responsável pela veracidade dos dados que informa.</p>
-          <h2>6. Contato</h2>
-          <p>Dúvidas: ${contact}.</p>`],
-        privacidade: ['Política de privacidade', `
-          <p>Esta política explica como <b>${owner}</b>${doc} trata seus dados no site <b>${esc(s.site_name)}</b>, conforme a Lei Geral de Proteção de Dados (LGPD).</p>
-          <h2>Dados que coletamos</h2>
+          ${law('Estatuto da Criança e do Adolescente (Lei nº 8.069/1990), art. 81, VI.')}
+
+          <h2>${I('ticket')}3. Títulos e números</h2>
           <ul>
-            <li><b>Nome e telefone</b>: para registrar sua participação, mostrar seus números e falar com você se ganhar.</li>
-            <li><b>E-mail (opcional)</b>: para o comprovante de pagamento.</li>
+            <li>Cada título corresponde a um número da campanha. Os números são atribuídos <b>aleatoriamente pelo sistema</b>, nunca se repetem e não podem ser escolhidos.</li>
+            <li>A participação só vale depois que o pagamento é confirmado. O prazo para pagar o Pix é de <b>${minutes} minutos</b>; pedido não pago nesse prazo não gera números.</li>
+            <li>O preço por número, a quantidade total e os limites por compra aparecem na página da campanha antes da compra e fazem parte da oferta.</li>
           </ul>
-          <p>Coletamos só o necessário. Não pedimos CPF, endereço ou dados bancários.</p>
-          <h2>Pagamentos</h2>
-          <p>${s.payment_mode === 'pix_manual' ? 'Os pagamentos são feitos por Pix direto para a conta do organizador.' : 'Os pagamentos via Pix são processados pelo Mercado Pago.'} Não guardamos dados do seu banco.</p>
-          <h2>Divulgação de ganhadores</h2>
-          <p>Para dar transparência aos sorteios, mostramos no site apenas o <b>primeiro nome (abreviado)</b> e o número dos ganhadores. Seu telefone nunca é exibido publicamente.</p>
-          <h2>Compartilhamento</h2>
-          <p>Não vendemos seus dados. Eles só são compartilhados com os serviços necessários para o site funcionar (hospedagem, banco de dados e pagamento) ou quando a lei exigir.</p>
-          <h2>Seus direitos</h2>
-          <p>Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento pelo ${contact}. Dados ligados a pagamentos podem ser mantidos pelo prazo exigido por lei.</p>`],
-        reembolso: ['Política de reembolso', `
+          ${law('Código de Defesa do Consumidor (Lei nº 8.078/1990), arts. 30 e 31.')}
+
+          <h2>${I('calendar')}4. Sorteio</h2>
           <ul>
-            <li><b>Pagamento não confirmado:</b> se você pagou e o pedido não foi confirmado, fale conosco com o comprovante. Conferimos e liberamos seus números ou devolvemos o valor.</li>
-            <li><b>Pagamento após o prazo:</b> se o Pix for pago depois do prazo, o pedido ainda pode ser confirmado e os números são sorteados normalmente. Se não houver números disponíveis, o valor é devolvido.</li>
-            <li><b>Cobrança em duplicidade:</b> o valor pago a mais é devolvido.</li>
-            <li><b>Campanha cancelada:</b> se uma campanha for cancelada antes do sorteio, todos os participantes recebem o valor de volta.</li>
-            <li><b>Desistência:</b> depois de confirmados, os títulos não são reembolsáveis, pois já participam do sorteio. Pedidos feitos por engano podem ser avaliados em até 7 dias da compra, desde que antes do sorteio (Código de Defesa do Consumidor, art. 49).</li>
+            <li>A data e a forma do sorteio são informadas na página de cada campanha. Quando o resultado usa a Loteria Federal, vale a extração indicada no regulamento da campanha.</li>
+            <li>Se o número sorteado não tiver sido vendido, ganha o número vendido mais próximo, como informado na campanha.</li>
+            <li>Se a data precisar mudar, a nova data é publicada na página da campanha e comunicada aos participantes com antecedência. Quem não concordar pode pedir o reembolso antes do sorteio.</li>
           </ul>
-          <p>Devoluções são feitas via Pix para a mesma conta que fez o pagamento, em até 7 dias úteis após a aprovação. Para pedir: ${contact}.</p>`],
-        cookies: ['Política de cookies', `
-          <p>Este site <b>não usa cookies de rastreamento, de publicidade ou de análise</b> (como Google Analytics ou Pixel do Facebook).</p>
-          <p>Usamos apenas o armazenamento local do seu navegador para coisas essenciais:</p>
+
+          <h2>${I('trophy')}5. Prêmios</h2>
+          <ul>
+            <li>O prêmio é exatamente o descrito na página da campanha e é entregue <b>em até 30 dias</b> após o sorteio, sem nenhum custo para o ganhador.</li>
+            <li>O ganhador é contatado pelo telefone informado na compra. O prêmio não reclamado em <b>180 dias</b> após o sorteio perde a validade, conforme a lei.</li>
+            <li>O prêmio não pode ser trocado por dinheiro, salvo se a página da campanha disser o contrário.</li>
+            <li>Os tributos sobre a premiação que a lei atribui ao organizador são pagos por ele.</li>
+            <li>Prêmios instantâneos (roleta e títulos premiados) seguem as mesmas regras de entrega.</li>
+          </ul>
+          ${law('Decreto nº 70.951/1972, art. 5º; Lei nº 5.768/1971, art. 6º; CDC, art. 35.')}
+
+          <h2>${I('gift')}6. Números grátis e roleta</h2>
+          <ul>
+            <li>Números grátis concorrem em igualdade com os pagos. Vale um resgate por telefone em cada promoção.</li>
+            <li>Os giros da roleta, quando houver, são liberados após o pagamento, na proporção informada na campanha. As chances e a quantidade de cada prêmio aparecem na página da campanha.</li>
+          </ul>
+
+          <h2>${I('eye')}7. Divulgação do resultado</h2>
+          <p>Para dar transparência, o site mostra o número premiado e o primeiro nome abreviado do ganhador. O telefone nunca é exibido. O uso de foto ou vídeo do ganhador depende de autorização dele.</p>
+
+          <h2>${I('alert')}8. Cancelamento, suspensão e fraude</h2>
+          <ul>
+            <li>Se uma campanha for cancelada antes do sorteio, <b>todos os participantes recebem o valor pago de volta</b>, integralmente.</li>
+            <li>Participações de menores de idade, com dados falsos, feitas por meios automatizados ou com contestação indevida de pagamento podem ser canceladas, com devolução do valor quando cabível.</li>
+          </ul>
+
+          <h2>${I('mail')}9. Dúvidas e reclamações</h2>
+          <p>Fale com o organizador pelo ${contact}. As mensagens são respondidas em até <b>5 dias</b>. Você também pode procurar o Procon da sua cidade ou a plataforma consumidor.gov.br.</p>
+          ${law('Decreto nº 7.962/2013, art. 4º, V e parágrafo único.')}`],
+
+        termos: ['Termos de uso', 'scale', `
+          <p>Estes termos regulam o uso do site ${site}, mantido por ${owner}${doc}${address}. Ao participar de uma campanha você declara que leu e aceita estes termos, o <a href="/regulamento">Regulamento</a>, a <a href="/privacidade">Política de privacidade</a> e a <a href="/reembolso">Política de cancelamento e reembolso</a>.</p>
+
+          <h2>${I('building')}1. Quem é o responsável</h2>
+          <p>O fornecedor é ${owner}${doc}${address}. Atendimento: ${contact}.</p>
+          ${law('Decreto nº 7.962/2013, art. 2º, I e II.')}
+
+          <h2>${I('ticket')}2. O que o site oferece</h2>
+          <p>O site permite comprar títulos de campanhas de prêmios, pagar com Pix, consultar os números em "Meus títulos" e acompanhar os resultados. As regras de cada campanha estão no <a href="/regulamento">Regulamento</a> e na página da campanha.</p>
+
+          <h2>${I('user')}3. Compromissos do participante</h2>
+          <ul>
+            <li>Ter 18 anos ou mais e informar dados verdadeiros, em especial nome completo e telefone.</li>
+            <li>Conferir quantidade, valor e campanha no resumo antes de gerar o Pix.</li>
+            <li>Não usar robôs, scripts ou qualquer meio que prejudique o funcionamento do site ou a igualdade entre participantes.</li>
+            <li>Não contestar indevidamente um pagamento feito. A contestação de má-fé pode cancelar os números do pedido.</li>
+          </ul>
+
+          <h2>${I('shield')}4. Compromissos do organizador</h2>
+          <ul>
+            <li>Mostrar antes da compra o preço total, a quantidade de números, a forma de pagamento e as regras da campanha, sem taxas escondidas.</li>
+            <li>Confirmar o pedido assim que o pagamento for aprovado e manter os números disponíveis em "Meus títulos".</li>
+            <li>Realizar o sorteio na data e forma informadas e entregar o prêmio em até 30 dias.</li>
+            <li>Manter atendimento eficaz por meio eletrônico e responder em até 5 dias.</li>
+            <li>Usar meios seguros para pagamento e para tratar os seus dados.</li>
+          </ul>
+          ${law('CDC, arts. 6º, III, 30, 31 e 35; Decreto nº 7.962/2013, arts. 2º, 4º e 6º.')}
+
+          <h2>${I('card')}5. Pagamento</h2>
+          <p>O pagamento é feito por ${pay}. O preço exibido já é o valor final, sem taxas adicionais. O pedido só é confirmado quando o pagamento é identificado. Um Pix enviado para outra chave, com valor diferente ou fora do site não é reconhecido automaticamente: nesse caso, fale com o atendimento com o comprovante.</p>
+
+          <h2>${I('info')}6. Disponibilidade do site</h2>
+          <p>O site pode ficar fora do ar por manutenção ou falhas de serviços de terceiros, como internet, hospedagem e bancos. Os pedidos pagos e os números já atribuídos ficam registrados e não são afetados. Se uma falha impedir o sorteio na data prevista, vale a regra de mudança de data do Regulamento.</p>
+
+          <h2>${I('alert')}7. Responsabilidades</h2>
+          <p>O organizador responde pela realização das campanhas, pela entrega dos prêmios e pela regularidade das operações perante a lei. O organizador não responde por prejuízos causados por dados incorretos informados pelo participante, pelo uso indevido do aparelho ou da conta bancária do participante por terceiros, ou por eventos fora do seu controle, nos limites permitidos pelo Código de Defesa do Consumidor.</p>
+
+          <h2>${I('image')}8. Conteúdo do site</h2>
+          <p>Marcas, textos, fotos e o layout do site pertencem ao organizador ou são usados com permissão. Não é permitido copiá-los para fins comerciais sem autorização.</p>
+
+          <h2>${I('refresh')}9. Mudanças nestes termos</h2>
+          <p>Estes termos podem ser atualizados. A data da última versão aparece no topo da página. Mudanças não alteram as regras de compras e campanhas já feitas.</p>
+
+          <h2>${I('scale')}10. Lei aplicável</h2>
+          <p>Aplica-se a lei brasileira. O participante pode propor ação no foro do seu próprio domicílio.</p>
+          ${law('CDC, art. 101, I.')}`],
+
+        privacidade: ['Política de privacidade', 'lock', `
+          <p>Esta política explica como ${owner}${doc} trata os seus dados pessoais no site ${site}, conforme a Lei Geral de Proteção de Dados Pessoais (LGPD, Lei nº 13.709/2018).</p>
+          <div class="legal-grid">
+            <div><h3>${I('building')}Controlador</h3><p>${owner}${doc}${address}.</p></div>
+            <div><h3>${I('user')}Encarregado (DPO)</h3><p>${dpo}.</p></div>
+          </div>
+          ${law('LGPD, art. 41.')}
+
+          <h2>${I('file')}1. Dados que coletamos</h2>
+          <ul>
+            <li><b>Nome e telefone</b>: para registrar a participação, mostrar seus números e contatar os ganhadores.</li>
+            <li><b>E-mail (opcional)</b>: para enviar o comprovante.</li>
+            <li><b>Dados do pedido</b>: campanha, quantidade, valor, data, situação do pagamento e números.</li>
+            <li><b>Dados técnicos</b>: endereço IP e registros de acesso, usados para segurança e prevenção de fraude.</li>
+          </ul>
+          <p>Não pedimos CPF, endereço ou dados bancários para participar. Na entrega do prêmio, pedimos um documento oficial do ganhador só para confirmar a identidade.</p>
+
+          <h2>${I('checklist')}2. Para que usamos e com qual base legal</h2>
+          <ul>
+            <li><b>Executar a sua participação</b> (registrar o pedido, sortear os números, entregar o prêmio): execução de contrato.</li>
+            <li><b>Cumprir obrigações legais</b> (registros fiscais, de defesa do consumidor e de prêmios): cumprimento de obrigação legal.</li>
+            <li><b>Segurança e prevenção de fraude</b>: legítimo interesse, sempre respeitando seus direitos.</li>
+          </ul>
+          <p>Não usamos seus dados para publicidade de terceiros e não os vendemos.</p>
+          ${law('LGPD, art. 7º, II, V e IX.')}
+
+          <h2>${I('share')}3. Com quem compartilhamos</h2>
+          <ul>
+            <li>Serviços necessários para o site funcionar: hospedagem, banco de dados e ${s.payment_mode === 'pix_manual' ? 'a instituição financeira que recebe o Pix' : 'o Mercado Pago, que processa o Pix'}.</li>
+            <li>Autoridades públicas, quando a lei ou uma ordem judicial exigir.</li>
+          </ul>
+          <p>Alguns desses serviços podem guardar dados fora do Brasil. Nesse caso, exigimos garantias de proteção compatíveis com a LGPD.</p>
+          ${law('LGPD, art. 33.')}
+
+          <h2>${I('eye')}4. Divulgação de ganhadores</h2>
+          <p>Mostramos apenas o primeiro nome abreviado e o número premiado. O telefone nunca é exibido publicamente.</p>
+
+          <h2>${I('clock')}5. Por quanto tempo guardamos</h2>
+          <p>Os dados são mantidos enquanto forem necessários para a campanha e, depois, pelo prazo exigido por lei, por exemplo para fins fiscais e de defesa do consumidor. Os registros de acesso são guardados por 6 meses. Depois disso, os dados são eliminados ou anonimizados.</p>
+          ${law('LGPD, art. 16; Marco Civil da Internet (Lei nº 12.965/2014), art. 15.')}
+
+          <h2>${I('key')}6. Seus direitos</h2>
+          <p>Você pode, a qualquer momento:</p>
+          <ul>
+            <li>confirmar se tratamos seus dados e ter acesso a eles;</li>
+            <li>corrigir dados incompletos, inexatos ou desatualizados;</li>
+            <li>pedir a anonimização, o bloqueio ou a eliminação de dados desnecessários;</li>
+            <li>pedir a portabilidade dos dados;</li>
+            <li>saber com quem compartilhamos seus dados;</li>
+            <li>reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</li>
+          </ul>
+          <p>Faça o pedido ao encarregado. O acesso simplificado é imediato, e a declaração completa é enviada em até <b>15 dias</b>. Dados ligados a pagamentos e prêmios podem ser mantidos enquanto a lei exigir.</p>
+          ${law('LGPD, arts. 18 e 19.')}
+
+          <h2>${I('shield')}7. Segurança</h2>
+          <p>Usamos conexão criptografada (HTTPS), acesso restrito ao painel e guardamos só o necessário. Se ocorrer um incidente de segurança que possa trazer risco ou dano relevante, avisamos você e a ANPD.</p>
+          ${law('LGPD, arts. 46 e 48.')}
+
+          <h2>${I('adult')}8. Crianças e adolescentes</h2>
+          <p>O site não é destinado a menores de 18 anos. Se identificarmos dados de menores, a participação é cancelada e os dados são eliminados.</p>`],
+
+        reembolso: ['Cancelamento e reembolso', 'refresh', `
+          <div class="legal-summary">
+            <b>Você recebe o dinheiro de volta quando:</b>
+            <ul>
+              <li>desistir em até <b>7 dias</b> da compra, antes do sorteio;</li>
+              <li>a campanha for cancelada ou adiada e você não concordar com a nova data;</li>
+              <li>pagar e não receber números (por exemplo, se esgotaram);</li>
+              <li>pagar em duplicidade ou com valor a mais;</li>
+              <li>o prêmio não for entregue como prometido.</li>
+            </ul>
+          </div>
+
+          <h2>${I('arrow-left')}1. Direito de arrependimento</h2>
+          <p>Como a compra é feita pela internet, você pode desistir em até <b>7 dias</b> contados da compra, sem precisar explicar o motivo. Como a participação se esgota com a realização do sorteio, o pedido precisa ser feito <b>antes do sorteio</b>. Os números do pedido são cancelados e voltam a ficar disponíveis.</p>
+          ${law('CDC, art. 49; Decreto nº 7.962/2013, art. 5º.')}
+
+          <h2>${I('x-circle')}2. Campanha cancelada, adiada ou prêmio não entregue</h2>
+          <p>Se o organizador cancelar a campanha, todos os participantes recebem o valor integral. Se a data do sorteio mudar, quem não concordar pode pedir o reembolso antes do sorteio. Se o prêmio não for entregue como prometido, o ganhador pode exigir a entrega, aceitar um prêmio equivalente ou receber o valor de volta, corrigido, além de perdas e danos.</p>
+          ${law('CDC, art. 35.')}
+
+          <h2>${I('alert')}3. Problemas no pagamento</h2>
+          <ul>
+            <li><b>Pagamento não confirmado:</b> fale conosco com o comprovante. Conferimos e liberamos seus números ou devolvemos o valor.</li>
+            <li><b>Pagamento depois do prazo:</b> o pedido ainda pode ser confirmado. Se não houver números disponíveis, o valor é devolvido integralmente.</li>
+            <li><b>Pagamento em duplicidade ou a mais:</b> a diferença é devolvida.</li>
+          </ul>
+
+          <h2>${I('ticket')}4. Depois do sorteio</h2>
+          <p>Depois que o sorteio acontece, a participação já foi usada e não há reembolso, salvo nos casos dos itens 2 e 3.</p>
+
+          <h2>${I('money')}5. Como pedir e como recebo</h2>
+          <ul>
+            <li>Peça pelo ${contact}, informando o número do pedido (aparece como #código na página do pedido).</li>
+            <li>Confirmamos o recebimento do pedido de cancelamento imediatamente.</li>
+            <li>A devolução é feita por Pix para a mesma conta que pagou, com o valor atualizado, em até <b>5 dias úteis</b>.</li>
+          </ul>
+          ${law('Decreto nº 7.962/2013, art. 5º, § 4º; CDC, art. 49, parágrafo único.')}
+
+          <h2>${I('shield')}6. Uso indevido</h2>
+          <p>Contestações de pagamento de má-fé (por exemplo, pelo mecanismo especial de devolução do Pix depois de receber os números) cancelam os números do pedido. O organizador pode tomar as medidas legais cabíveis.</p>`],
+
+        cookies: ['Política de cookies', 'cookie', `
+          <p>Este site <b>não usa cookies de rastreamento, de publicidade ou de análise</b>, como Google Analytics ou Pixel do Facebook.</p>
+          <h2>${I('phone')}O que guardamos no seu aparelho</h2>
+          <p>Usamos apenas o armazenamento local do navegador para funções essenciais:</p>
           <ul>
             <li>lembrar seu nome e telefone para facilitar a próxima compra e a consulta em "Meus títulos";</li>
-            <li>lembrar que você já viu o aviso de cookies.</li>
+            <li>lembrar que você já viu o aviso de cookies;</li>
+            <li>guardar as cores do site para a página abrir mais rápido.</li>
           </ul>
-          <p>Esses dados ficam só no seu aparelho. Você pode apagá-los a qualquer momento limpando os dados do navegador.</p>
-          ${s.payment_mode === 'pix_manual' ? '' : '<p>O pagamento acontece no ambiente do Mercado Pago, que tem a própria política de cookies.</p>'}`],
+          <p>Esses dados ficam só no seu aparelho e não são enviados a terceiros. Você pode apagá-los a qualquer momento limpando os dados do navegador.</p>
+          ${s.payment_mode === 'pix_manual' ? '' : '<p>Quando o pagamento passa pelo Mercado Pago, valem também as políticas de privacidade e de cookies dele.</p>'}`],
       };
-      const [title, body] = pages[page] || pages.termos;
+
+      const [title, ic, body] = pages[page] || pages.termos;
+      const custom = { termos: s.terms_text, privacidade: s.privacy_text, reembolso: s.refund_text }[page];
       document.title = `${title} | ${s.site_name}`;
-      app.innerHTML = `<article class="card legal"><h1>${title}</h1>${custom ? `<div class="desc">${esc(custom)}</div>` : body}</article>`;
+      const toc = [['regulamento', 'Regulamento'], ['termos', 'Termos'], ['privacidade', 'Privacidade'], ['reembolso', 'Reembolso'], ['cookies', 'Cookies']]
+        .map(([p, l]) => `<a href="/${p}" ${p === page ? 'aria-current="page"' : ''}>${l}</a>`).join('');
+      app.innerHTML = `
+        <nav class="legal-toc" aria-label="Documentos legais">${toc}</nav>
+        <article class="card legal">
+          <p class="eyebrow">${I(ic)}Documento legal</p>
+          <h1>${title}</h1>
+          <p class="updated">Última atualização: ${UPDATED}</p>
+          ${custom ? `<div class="desc">${esc(custom)}</div>` : body}
+        </article>`;
     })();
   </script>
 </body>

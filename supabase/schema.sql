@@ -147,6 +147,22 @@ create table if not exists free_claims (
   unique (link_id, phone)
 );
 
+-- Registro de segurança: armadilhas, campo isca, senhas erradas e bloqueios por IP.
+-- Guardado por até 6 meses (Marco Civil da Internet, art. 15) e apagado sozinho depois.
+create table if not exists security_events (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null,
+  ip text not null,
+  path text,
+  detail text,
+  user_agent text,
+  blocked_until timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists security_events_ip_idx on security_events(ip, kind, created_at desc);
+create index if not exists security_events_blocked_idx on security_events(blocked_until) where blocked_until is not null;
+create index if not exists security_events_created_idx on security_events(created_at desc);
+
 -- Segurança: bloqueia acesso direto pelo navegador. O site acessa o banco
 -- só pelo servidor, com a chave "service_role", que ignora estas regras.
 alter table settings        enable row level security;
@@ -158,6 +174,7 @@ alter table roulette_prizes enable row level security;
 alter table spins           enable row level security;
 alter table free_links      enable row level security;
 alter table free_claims     enable row level security;
+alter table security_events enable row level security;
 
 -- Pasta pública para as fotos das campanhas e logo
 insert into storage.buckets (id, name, public)

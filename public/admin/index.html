@@ -2,25 +2,30 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>Painel do dono</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/assets/admin.css">
 </head>
 <body class="admin">
   <section id="login" class="container hidden">
-    <div class="card" style="margin-top:60px">
-      <h2>🔐 Painel do dono</h2>
+    <div class="card">
+      <div class="login-icon" data-icon="lock"></div>
+      <h2>Painel do dono</h2>
       <form id="loginForm">
         <label class="lbl" for="pass">Senha</label>
         <input class="input" id="pass" type="password" autocomplete="current-password" required>
-        <button class="btn" style="margin-top:14px">Entrar</button>
+        <button type="submit" class="btn" style="margin-top:14px">Entrar</button>
       </form>
-      <p class="center small" style="margin:14px 0 0"><a href="#" id="forgotLink">Esqueci a senha</a></p>
+      <p class="center small" style="margin:14px 0 0"><button type="button" class="link-btn" id="forgotLink">Esqueci a senha</button></p>
     </div>
     <div class="card hidden" id="resetCard">
-      <h2>🔑 Criar nova senha</h2>
+      <div class="login-icon" data-icon="key"></div>
+      <h2>Criar nova senha</h2>
       <p class="help">Use o código de recuperação que você recebeu de quem instalou o site. Ele vale uma vez só.</p>
       <form id="resetForm">
         <label class="lbl" for="rCode">Código de recuperação</label>
@@ -29,30 +34,58 @@
         <input class="input" id="rPass" type="password" autocomplete="new-password" minlength="8" required>
         <label class="lbl" for="rPass2">Repita a senha nova</label>
         <input class="input" id="rPass2" type="password" autocomplete="new-password" minlength="8" required>
-        <button class="btn" style="margin-top:14px">Salvar senha nova e entrar</button>
+        <button type="submit" class="btn" style="margin-top:14px">Salvar senha nova e entrar</button>
       </form>
-      <p class="center small" style="margin:14px 0 0"><a href="#" id="backLogin">Voltar para o login</a></p>
+      <p class="center small" style="margin:14px 0 0"><button type="button" class="link-btn" id="backLogin">Voltar para o login</button></p>
     </div>
   </section>
 
-  <section id="panel" class="hidden">
-    <header class="header">
-      <div class="container wide">
-        <b>Painel</b>
-        <nav class="tabs" id="tabs">
-          <button data-tab="dash" class="on">Início</button>
-          <button data-tab="camps">Campanhas</button>
-          <button data-tab="orders">Pedidos</button>
-          <button data-tab="free">Grátis</button>
-          <button data-tab="settings">Ajustes</button>
-        </nav>
-        <a class="btn ghost sm" href="/" target="_blank">Ver site</a>
+  <section id="panel" class="hidden admin-shell">
+    <!-- Menu: barra lateral no computador; no celular abre pelo botão "Mais". -->
+    <aside class="admin-side" id="adminSide" aria-label="Menu do painel">
+      <div class="side-head">
+        <b class="admin-brand"><span class="brand-mark" aria-hidden="true"></span>Painel</b>
+        <button type="button" class="icon-btn side-close" id="sideClose" aria-label="Fechar menu" data-icon="x"></button>
       </div>
-    </header>
-    <main class="container wide" id="view"></main>
+      <nav class="side-nav" id="tabs" aria-label="Seções do painel">
+        <p class="side-group">Vendas</p>
+        <button type="button" data-tab="dash" data-icon="grid">Início</button>
+        <button type="button" data-tab="orders" data-icon="file">Pedidos</button>
+        <p class="side-group">Campanhas</p>
+        <button type="button" data-tab="camps" data-icon="ticket">Campanhas</button>
+        <button type="button" data-tab="draws" data-icon="trophy">Sorteio e ganhadores</button>
+        <button type="button" data-tab="free" data-icon="gift">Números grátis</button>
+        <p class="side-group">Configuração</p>
+        <button type="button" data-tab="settings" data-icon="sliders">Ajustes do site</button>
+        <button type="button" data-tab="security" data-icon="shield">Segurança</button>
+      </nav>
+      <a class="btn ghost sm side-site" href="/" target="_blank" rel="noopener" data-icon-before="external">Ver o site</a>
+    </aside>
+    <div class="side-shade" id="sideShade"></div>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <b class="admin-brand"><span class="brand-mark" aria-hidden="true"></span>Painel</b>
+        <a class="btn ghost sm" href="/" target="_blank" rel="noopener" data-icon-before="external">Ver site</a>
+      </header>
+      <main class="admin-view" id="view"></main>
+    </div>
+
+    <nav class="bottom-nav" id="bottomNav" aria-label="Atalhos do painel">
+      <button type="button" data-tab="dash" data-icon="grid">Início</button>
+      <button type="button" data-tab="camps" data-icon="ticket">Campanhas</button>
+      <button type="button" data-tab="draws" data-icon="trophy">Sorteio</button>
+      <button type="button" data-tab="orders" data-icon="file">Pedidos</button>
+      <button type="button" id="moreBtn" data-icon="menu" aria-controls="adminSide" aria-expanded="false">Mais</button>
+    </nav>
   </section>
 
   <script src="/assets/app.js"></script>
+  <script>
+    // Ícones dos elementos fixos do painel.
+    document.querySelectorAll('[data-icon]').forEach((el) => el.insertAdjacentHTML('afterbegin', App.icon(el.dataset.icon)));
+    document.querySelectorAll('[data-icon-before]').forEach((el) => el.insertAdjacentHTML('afterbegin', App.icon(el.dataset.iconBefore)));
+  </script>
   <script src="/assets/admin.js"></script>
 </body>
 </html>

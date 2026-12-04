@@ -6,9 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "node dev-server.js",
-    "test": "node tests/smoke.mjs"
+    "test": "node tests/smoke.mjs && node tests/sqlite.mjs"
   },
   "engines": {
     "node": ">=18"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^13.2.0"
   }
 }

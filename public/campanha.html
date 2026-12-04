@@ -2,8 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
@@ -12,20 +15,20 @@
   <div class="modal" id="checkout">
     <div class="shade" data-close></div>
     <div class="box" role="dialog" aria-modal="true" aria-labelledby="ckTitle">
-      <button class="close" data-close aria-label="Fechar">×</button>
-      <h3 style="margin-top:0" id="ckTitle">Finalizar pedido</h3>
-      <div class="notice" id="ckSummary"></div>
+      <button class="icon-btn close" type="button" data-close aria-label="Fechar"></button>
+      <h3 id="ckTitle">Finalizar pedido</h3>
+      <div class="notice info" id="ckSummary"></div>
       <form id="ckForm">
         <label class="lbl" for="ckName">Nome completo</label>
         <input class="input" id="ckName" autocomplete="name" required maxlength="80" placeholder="Seu nome">
         <label class="lbl" for="ckPhone">Telefone (WhatsApp)</label>
         <div class="phone-wrap"><span>+55</span><input class="input" id="ckPhone" type="tel" inputmode="numeric" autocomplete="tel-national" required placeholder="(99) 99999-9999"></div>
-        <p class="small" style="color:#fca5a5;font-weight:700;margin:6px 0 0">IMPORTANTE: digite seu número corretamente!</p>
+        <p class="field-hint strong" id="ckPhoneHint"></p>
         <label class="lbl" for="ckEmail">E-mail <span class="muted">(opcional, para o comprovante)</span></label>
         <input class="input" id="ckEmail" type="email" autocomplete="email" placeholder="voce@email.com">
         <div id="ckConsent"></div>
-        <button class="btn" style="margin-top:12px" id="ckBtn">Gerar Pix ➜</button>
-        <p class="small muted center" style="margin:10px 0 0">Pagamento via Pix. <a href="/como-funciona" target="_blank">Como funciona?</a></p>
+        <button type="submit" class="btn" style="margin-top:4px" id="ckBtn"></button>
+        <p class="purchase-note" id="ckNote"></p>
       </form>
     </div>
   </div>
@@ -36,11 +39,12 @@
       const settings = await App.init();
       const app = App.$('#app');
       const slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || new URLSearchParams(location.search).get('c') || '');
+      const I = App.icon;
       let c;
       try {
         c = await App.api('/campaigns/' + encodeURIComponent(slug));
       } catch (e) {
-        app.innerHTML = `<div class="empty"><h2>Campanha não encontrada</h2><a class="btn sm" href="/">Ver campanhas</a></div>`;
+        app.innerHTML = `<div class="empty-state">${I('ticket')}<h2>Campanha não encontrada</h2><p>O link pode estar errado ou a campanha foi removida.</p><a class="btn" href="/">${I('grid')}Ver campanhas</a></div>`;
         return;
       }
       document.title = `${c.title} | ${settings.site_name}`;
@@ -50,7 +54,6 @@
       const startPkg = c.packages.find((p) => p.popular) || c.packages[0];
       let qty = Math.max(min, Math.min(startPkg ? startPkg.qty : min, max || min));
       const active = c.status === 'active' && c.available > 0;
-      const statusBadge = { active: '', paused: '<span class="badge warn">Pausada</span>', finished: '<span class="badge">Finalizada</span>' }[c.status] || '';
       const images = c.images.length ? c.images : [''];
 
       const ex = c.extras || {};
@@ -58,113 +61,112 @@
       const showHighlight = ex.highlight_title && (!ex.highlight_until || new Date(ex.highlight_until) > new Date());
       const drawLine = c.draw_date
         ? (new Date(c.draw_date) < new Date() && !c.winner
-          ? `📅 Sorteio em breve${c.draw_info ? ' · ' + App.esc(c.draw_info) : ''}`
-          : `📅 Sorteio: ${fmtDate(c.draw_date)}${c.draw_info ? ' · ' + App.esc(c.draw_info) : ''}`)
-        : (c.draw_info ? `📅 ${App.esc(c.draw_info)}` : '');
+          ? `Sorteio em breve${c.draw_info ? ' · ' + App.esc(c.draw_info) : ''}`
+          : `Sorteio: ${fmtDate(c.draw_date)}${c.draw_info ? ' · ' + App.esc(c.draw_info) : ''}`)
+        : (c.draw_info ? App.esc(c.draw_info) : '');
 
       app.innerHTML = `
-      <div class="camp-page">
-        <section class="camp-media" aria-label="Fotos do prêmio">
-          <div class="hero">
-            <div class="slides" id="slides">${images.map((src, i) => src ? `<img src="${App.esc(src)}" alt="${App.esc(c.title)} - foto ${i + 1} de ${images.length}"${i ? ' loading="lazy"' : ''}>` : '<div style="min-width:100%;background:#000"></div>').join('')}</div>
-            ${images.length > 1 ? `<button class="nav prev" id="prev" aria-label="Foto anterior">‹</button><button class="nav next" id="next" aria-label="Próxima foto">›</button>
-              <div class="dots">${images.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}
-            <div class="shade">
-              ${ex.badge && c.status === 'active' ? `<span class="hero-badge">${App.esc(ex.badge)}</span>` : statusBadge}
+      <div class="campaign-experience">
+        <div class="campaign-trail">
+          <a class="trail-back" href="/">${I('arrow-left')}Campanhas</a>
+          <span class="trail-status ${c.status === 'active' && c.available ? 'is-open' : ''}"><i></i>${c.status === 'active' && c.available ? 'Participações abertas' : c.status === 'finished' ? 'Campanha encerrada' : c.status === 'paused' ? 'Participações pausadas' : 'Cotas esgotadas'}</span>
+          <button type="button" class="utility-share" id="shareBtn" aria-label="Compartilhar campanha">${I('share')}Compartilhar</button>
+        </div>
+
+        <div class="campaign-layout">
+          <section class="camp-media" aria-label="Fotos do prêmio">
+            <div class="campaign-gallery">
+              <div class="campaign-slides" id="slides">${images.map((src, i) => src ? `<img src="${App.esc(src)}" alt="${App.esc(c.title)} - foto ${i + 1} de ${images.length}"${i ? ' loading="lazy"' : ''}>` : `<div class="visual-fallback" aria-hidden="true">${I('image')}</div>`).join('')}</div>
+              ${ex.badge && c.status === 'active' ? `<span class="gallery-badge">${I('zap')}${App.esc(ex.badge)}</span>` : ''}
+              <span class="gallery-position" id="galleryPosition" aria-live="polite">1 / ${images.length}</span>
+              ${images.length > 1 ? `<button class="gallery-control prev" id="prev" type="button" aria-label="Foto anterior">${I('chevron-left')}</button><button class="gallery-control next" id="next" type="button" aria-label="Próxima foto">${I('chevron-right')}</button>
+                <div class="gallery-dots" aria-hidden="true">${images.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}
+            </div>
+            <div class="gallery-links">
+              <a href="/meus-titulos">${I('ticket')}Meus títulos</a>
+              <span>Consulte seus números e acompanhe o resultado</span>
+            </div>
+          </section>
+
+          <section class="camp-buy" aria-label="Participar da campanha">
+            ${c.winner ? `<div class="winner-strip">${I('trophy')}<div><span>Resultado confirmado</span><strong>${App.esc(c.winner.name)} · número ${c.winner.number}</strong></div></div>` : ''}
+            <div class="campaign-title-block">
+              <p class="campaign-type">${I(c.featured ? 'star' : 'ticket')}${c.featured ? 'Campanha em destaque' : 'Campanha de prêmios'}</p>
               <h1>${App.esc(c.title)}</h1>
-              ${c.subtitle ? `<div class="sub">${App.esc(c.subtitle)}</div>` : ''}
+              ${c.subtitle ? `<p class="campaign-subtitle">${App.esc(c.subtitle)}</p>` : ''}
+              ${drawLine ? `<p class="draw-line">${I('calendar')}<span>${drawLine}</span></p>` : ''}
             </div>
-          </div>
-          <div class="titles-bar">
-            <a href="/meus-titulos">🎟️ Meus títulos</a>
-            <a href="#" id="shareBtn">📤 Compartilhar</a>
-          </div>
-        </section>
 
-        <section class="camp-buy" aria-label="Participar">
-          ${c.winner ? `
-          <div class="card center winner-card">
-            <div style="font-size:38px">🏆</div>
-            <h2 style="margin:4px 0">Ganhador: ${App.esc(c.winner.name)}</h2>
-            <div>Número sorteado: <b>${c.winner.number}</b></div>
-          </div>` : ''}
-
-          <div class="card buy-card">
-            <div class="price-line">Por apenas <b>${App.brl(c.price)}</b></div>
-
-            ${showHighlight ? `
-            <div class="promo-box">
-              <div class="promo-title">${App.esc(ex.highlight_title)}</div>
-              ${ex.highlight_until ? `<div class="promo-timer">Encerra em <b id="promoTimer">…</b></div>` : ''}
-              ${ex.highlight_text ? `<div class="promo-text">${App.esc(ex.highlight_text)}</div>` : ''}
-              ${ex.highlight_until ? `<div class="promo-valid">Válido${ex.highlight_from ? ` de ${fmtDate(ex.highlight_from)}` : ''} até ${fmtDate(ex.highlight_until)}</div>` : ''}
-            </div>` : ''}
-
-            ${drawLine ? `<p class="draw-line">${drawLine}</p>` : ''}
-            ${c.show_progress ? `<div class="progress-wrap"><div class="progress" role="progressbar" aria-valuenow="${c.progress}" aria-valuemin="0" aria-valuemax="100" aria-label="Porcentagem vendida"><div style="width:${c.progress}%"></div></div><div class="center small muted">${c.progress}% vendido</div></div>` : ''}
-
-            ${active ? `
-            <p class="center lead">Quanto mais títulos, mais chances de ganhar!</p>
-            ${c.packages.length ? `<div class="packages">${c.packages.map((p) => `
-              <button type="button" class="pkg ${p.popular ? 'popular' : ''}" data-add="${p.qty}" aria-label="Escolher ${App.num(p.qty)} títulos${p.popular ? ' (mais popular)' : ''}">
-                ${p.popular ? '<span class="tag">Mais popular</span>' : ''}
-                <div class="q">${App.num(p.qty)}</div><div class="s">Selecionar</div>
-              </button>`).join('')}</div>` : '<div style="height:10px"></div>'}
-            <div class="buy-row">
-              <div class="qty">
-                <button type="button" id="minus" aria-label="Diminuir quantidade">−</button>
-                <input id="qty" type="tel" inputmode="numeric" aria-label="Quantidade de títulos">
-                <button type="button" id="plus" aria-label="Aumentar quantidade">+</button>
+            <div class="card buy-card">
+              <div class="buy-summary">
+                <div class="buy-price"><span>Valor por número</span><strong>${App.brl(c.price)}</strong></div>
+                ${c.status === 'active' ? `<div class="stock-summary"><span class="stock-dot"></span><span><b>${App.num(c.available)}</b> disponíveis</span></div>` : ''}
               </div>
-              <button type="button" class="btn buy-btn" id="buy"><span>✔ Quero participar</span><small id="total"></small></button>
-            </div>
-            <p class="center small muted" style="margin:10px 0 0">Mínimo ${App.num(min)} · ${App.num(c.available)} disponíveis · <a href="/como-funciona">Como participar e pagar</a></p>
-            ` : `<div class="empty">${c.status === 'finished' ? 'Esta campanha foi finalizada.' : c.status === 'paused' ? 'Vendas pausadas no momento.' : 'Todos os números foram vendidos!'}</div>`}
-          </div>
-        </section>
 
-        <section class="camp-info" aria-label="Detalhes da campanha">
-          ${c.description ? `
-          <div class="card">
-            <details class="collapse desc-box" id="descBox">
-              <summary>📄 Descrição / Regulamento</summary>
-              <div class="desc">${App.esc(c.description)}</div>
-            </details>
-          </div>` : ''}
+              ${showHighlight ? `
+              <div class="promo-box">
+                <div class="promo-heading">${I('sparkles')}${App.esc(ex.highlight_title)}</div>
+                ${ex.highlight_text ? `<div class="promo-text">${App.esc(ex.highlight_text)}</div>` : ''}
+                ${ex.highlight_until ? `<div class="promo-timer">${I('clock')}Termina em <b id="promoTimer">…</b></div>` : ''}
+                ${ex.highlight_until ? `<div class="promo-valid">Válido${ex.highlight_from ? ` de ${fmtDate(ex.highlight_from)}` : ''} até ${fmtDate(ex.highlight_until)}</div>` : ''}
+              </div>` : ''}
+
+              ${c.show_progress ? `<div class="campaign-progress"><div class="progress" role="progressbar" aria-valuenow="${c.progress}" aria-valuemin="0" aria-valuemax="100" aria-label="Porcentagem vendida"><div style="width:${c.progress}%"></div></div><div class="progress-caption"><span>${c.progress}% dos números vendidos</span><span>${App.num(c.available)} livres</span></div></div>` : ''}
+
+              ${active ? `
+              <div class="purchase-controls">
+                <div class="purchase-label"><h2>Escolha suas cotas</h2><span>Mais números aumentam suas chances</span></div>
+                ${c.packages.length ? `<div class="packages">${c.packages.map((p) => `
+                  <button type="button" class="pkg ${p.popular ? 'popular' : ''}" data-add="${p.qty}" aria-label="Selecionar ${App.num(p.qty)} números${p.popular ? ', mais popular' : ''}" aria-pressed="false">
+                    ${p.popular ? '<span class="tag">Mais escolhido</span>' : ''}
+                    <span class="package-count">${App.num(p.qty)}</span><span class="package-unit">números</span>
+                    <span class="package-total">${App.brl(p.qty * c.price)}</span><span class="package-state">Selecionar</span>
+                  </button>`).join('')}</div>` : ''}
+                <div class="quantity-row">
+                  <label for="qty">Outra quantidade</label>
+                  <div class="qty">
+                    <button type="button" id="minus" aria-label="Diminuir quantidade">${I('minus')}</button>
+                    <input id="qty" type="tel" inputmode="numeric" aria-label="Quantidade de números">
+                    <button type="button" id="plus" aria-label="Aumentar quantidade">${I('plus')}</button>
+                  </div>
+                </div>
+                <div class="selected-total"><span>Total da participação</span><strong id="total" aria-live="polite"></strong></div>
+                <button type="button" class="btn buy-btn" id="buy"><span>Continuar para pagamento</span>${I('arrow-right')}</button>
+                <p class="purchase-note">${I('shield')}Pagamento via Pix · <a href="/como-funciona">Veja como funciona</a></p>
+              </div>
+              ` : `<div class="campaign-closed">${I('info')}${c.status === 'finished' ? 'Esta campanha foi finalizada.' : c.status === 'paused' ? 'As participações estão pausadas.' : 'Todas as cotas foram preenchidas.'}</div>`}
+            </div>
+          </section>
+        </div>
+
+        <section class="campaign-info" aria-label="Informações da campanha">
+          ${c.description ? `<details class="campaign-regulation" id="descBox"><summary><span>${I('file')}Descrição e regulamento</span>${I('chevron-down')}</summary><div class="desc">${App.esc(c.description)}</div></details>` : ''}
 
           ${c.roulette_every > 0 && c.roulette.prizes.length ? `
-          <div class="card">
-            <div class="section-title"><h3>🎯 Roletas instantâneas</h3><span class="muted small">combos</span></div>
+          <section class="info-section">
+            <div class="info-heading"><div><h2>${I('wheel')}Giros instantâneos</h2><p>Prêmios extras ao participar</p></div></div>
             <div class="combos">${[1, 2, 3].map((k) => `
-              <div class="combo">
-                <div class="l"><small>A cada</small><b>${App.num(c.roulette_every * k)} títulos</b><small>${k} chance${k > 1 ? 's' : ''} na roleta instantânea</small></div>
-                <div class="r">Receba ${k} roleta${k > 1 ? 's' : ''} 🎯</div>
-              </div>`).join('')}</div>
-            <p class="small muted">Prêmios da roleta: ${c.roulette.prizes.map((p) => `${App.esc(p.label)} (${p.remaining}/${p.quantity})`).join(' · ')}</p>
-            <p class="small muted">Depois de pagar, gire a roleta em <a href="/meus-titulos">Meus títulos</a>.</p>
-          </div>` : ''}
+              <div class="combo"><div class="l"><small>A cada</small><b>${App.num(c.roulette_every * k)} números</b><small>${k} giro${k > 1 ? 's' : ''} após o pagamento</small></div><div class="r">${I('wheel')}${k} giro${k > 1 ? 's' : ''}</div></div>`).join('')}</div>
+            <p class="small muted">Prêmios: ${c.roulette.prizes.map((p) => `${App.esc(p.label)} (${p.remaining}/${p.quantity})`).join(' · ')}. Os giros ficam disponíveis em <a href="/meus-titulos">Meus títulos</a>.</p>
+          </section>` : ''}
 
           ${c.prize_numbers.length ? `
-          <div class="card">
-            <div class="section-title"><h3>🏆 Títulos premiados</h3><b>${c.prize_numbers.filter((p) => p.winner).length}/${c.prize_numbers.length}</b></div>
-            <div id="prizeList">${c.prize_numbers.map((p, i) => `
-              <div class="list-item ${p.winner ? 'won' : ''} ${i >= 6 ? 'more hidden' : ''}">
-                <span class="n">${p.number}</span>
-                <span>${App.esc(p.prize)}</span>
-                <span>${p.winner ? App.esc(p.winner) + ' 🏆' : '<span class="muted">Disponível</span>'}</span>
-              </div>`).join('')}</div>
-            ${c.prize_numbers.length > 6 ? '<button type="button" class="btn ghost sm" style="width:100%;margin-top:6px" data-more="prizeList">Mostrar mais</button>' : ''}
-          </div>` : ''}
+          <section class="info-section">
+            <div class="info-heading"><div><h2>${I('trophy')}Números premiados</h2><p>Prêmios instantâneos desta campanha</p></div><span>${c.prize_numbers.filter((p) => p.winner).length} de ${c.prize_numbers.length} encontrados</span></div>
+            <div id="prizeList" class="prize-list">${c.prize_numbers.map((p, i) => `
+              <div class="prize-row ${p.winner ? 'won' : ''} ${i >= 6 ? 'more hidden' : ''}"><span class="n">${p.number}</span><span>${App.esc(p.prize)}</span><span>${p.winner ? App.esc(p.winner) : '<span class="muted">Ainda disponível</span>'}</span></div>`).join('')}</div>
+            ${c.prize_numbers.length > 6 ? `<button type="button" class="btn outline sm" data-more="prizeList">${I('chevron-down')}Mostrar todos</button>` : ''}
+          </section>` : ''}
 
           ${c.roulette.winners.length ? `
-          <div class="card">
-            <div class="section-title"><h3>⚡ Ganhadores da roleta</h3></div>
-            <div id="spinList">${c.roulette.winners.map((w, i) => `
-              <div class="list-item won ${i >= 6 ? 'more hidden' : ''}"><span>🎯</span><span>${App.esc(w.prize)}</span><span>${App.esc(w.name)} 🏆</span></div>`).join('')}</div>
-            ${c.roulette.winners.length > 6 ? '<button type="button" class="btn ghost sm" style="width:100%;margin-top:6px" data-more="spinList">Mostrar mais</button>' : ''}
-          </div>` : ''}
+          <section class="info-section">
+            <div class="info-heading"><div><h2>${I('zap')}Ganhadores dos giros</h2><p>Resultados instantâneos recentes</p></div></div>
+            <div id="spinList" class="prize-list">${c.roulette.winners.map((w, i) => `<div class="prize-row won ${i >= 6 ? 'more hidden' : ''}">${I('sparkles')}<span>${App.esc(w.prize)}</span><span>${App.esc(w.name)}</span></div>`).join('')}</div>
+            ${c.roulette.winners.length > 6 ? `<button type="button" class="btn outline sm" data-more="spinList">${I('chevron-down')}Mostrar todos</button>` : ''}
+          </section>` : ''}
         </section>
-      </div>`;
+      </div>
+      ${active ? `<div class="mobile-buy-dock"><div class="dock-total"><span>Total da participação</span><strong id="dockTotal"></strong></div><button type="button" class="btn" id="buyDock">Participar ${I('arrow-right')}</button></div>` : ''}`;
 
       // No computador, a descrição já abre aberta.
       if (window.matchMedia('(min-width: 900px)').matches && App.$('#descBox')) App.$('#descBox').open = true;
@@ -191,7 +193,8 @@
       const go = (i) => {
         slide = (i + images.length) % images.length;
         slides.style.transform = `translateX(-${slide * 100}%)`;
-        document.querySelectorAll('.hero .dots span').forEach((d, k) => d.classList.toggle('on', k === slide));
+        App.$('#galleryPosition').textContent = `${slide + 1} / ${images.length}`;
+        document.querySelectorAll('.gallery-dots span').forEach((d, k) => d.classList.toggle('on', k === slide));
       };
       if (images.length > 1) {
         App.$('#prev').onclick = () => go(slide - 1);
@@ -204,7 +207,6 @@
           if (Math.abs(dx) > 40) go(slide + (dx < 0 ? 1 : -1));
           x0 = null;
         });
-        setInterval(() => go(slide + 1), 6000);
       }
 
       document.querySelectorAll('[data-more]').forEach((b) => b.onclick = () => {
@@ -220,6 +222,7 @@
       };
 
       if (!active) return;
+      document.body.classList.add('campaign-buy-active');
 
       // Quantidade
       const qtyInput = App.$('#qty');
@@ -230,12 +233,13 @@
         const on = parseInt(b.dataset.add, 10) === qty;
         b.classList.toggle('selected', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        b.querySelector('.s').textContent = on ? 'Selecionado' : 'Selecionar';
+        b.querySelector('.package-state').textContent = on ? 'Selecionado' : 'Selecionar';
       });
       const setQty = (n) => {
         qty = Math.max(min, Math.min(Number.isFinite(n) ? n : min, max));
         qtyInput.value = qty;
         total.textContent = App.brl(qty * c.price);
+        if (App.$('#dockTotal')) App.$('#dockTotal').textContent = App.brl(qty * c.price);
         markSelected();
       };
       setQty(qty);
@@ -282,13 +286,21 @@
         if (saved.phone) { phone.value = saved.phone; phone.dispatchEvent(new Event('input')); }
       } catch {}
       App.$('#ckConsent').innerHTML = App.consentHtml('ckAccept');
-      modal.querySelectorAll('[data-close]').forEach((el) => el.onclick = () => modal.classList.remove('open'));
-      App.$('#buy').onclick = () => {
+      const ckLabel = `${I('qr')}Gerar Pix`;
+      App.$('#ckBtn').innerHTML = ckLabel;
+      App.$('#ckPhoneHint').innerHTML = `${I('alert')}Confira o número: é por ele que avisamos o ganhador.`;
+      App.$('#ckNote').innerHTML = `${I('lock')}Pagamento via Pix. <a href="/como-funciona" target="_blank">Como funciona?</a>`;
+      modal.querySelector('.close').innerHTML = I('x');
+      modal.querySelectorAll('[data-close]').forEach((el) => el.onclick = () => App.modal(modal, false));
+      const openCheckout = () => {
         setQty(parseInt(qtyInput.value, 10));
-        App.$('#ckSummary').innerHTML = `Você está adquirindo <b>${App.num(qty)} título${qty > 1 ? 's' : ''}</b> da campanha <b>${App.esc(c.title)}</b> por <b>${App.brl(qty * c.price)}</b>.`;
-        modal.classList.add('open');
+        App.$('#ckSummary').innerHTML = `${I('ticket')}<span>Você está adquirindo <b>${App.num(qty)} título${qty > 1 ? 's' : ''}</b> da campanha <b>${App.esc(c.title)}</b> por <b>${App.brl(qty * c.price)}</b>.</span>`;
+        App.modal(modal, true);
         App.$('#ckName').focus();
       };
+      App.$('#buy').onclick = openCheckout;
+      if (App.$('#buyDock')) App.$('#buyDock').onclick = openCheckout;
+      const ckGuard = App.protect(App.$('#ckForm'), 'order');
       App.$('#ckForm').onsubmit = async (e) => {
         e.preventDefault();
         const btn = App.$('#ckBtn');
@@ -296,13 +308,13 @@
         btn.textContent = 'Gerando Pix…';
         const body = { campaign_id: c.id, quantity: qty, name: App.$('#ckName').value, phone: phone.value, email: App.$('#ckEmail').value, accept_terms: App.$('#ckAccept').checked };
         try {
-          const { id } = await App.api('/orders', { method: 'POST', body });
+          const { id } = await App.api('/orders', { method: 'POST', body: { ...body, ...(await ckGuard.fields()) } });
           try { localStorage.setItem('buyer', JSON.stringify({ name: body.name, phone: body.phone })); } catch {}
           location.href = '/pedido/' + id;
         } catch (err) {
           App.toast(err.message, true);
           btn.disabled = false;
-          btn.textContent = 'Gerar Pix ➜';
+          btn.innerHTML = ckLabel;
         }
       };
     })();

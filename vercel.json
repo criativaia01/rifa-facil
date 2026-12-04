@@ -2,10 +2,130 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
+  "functions": {
+    "api/index.js": {
+      "excludeFiles": "{node_modules/better-sqlite3/**,node_modules/bindings/**,node_modules/prebuild-install/**,data/**,tests/**}"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
       "destination": "/api/index?route=:path*"
+    },
+    {
+      "source": "/wp-admin",
+      "destination": "/api/index?route=hp/wp-admin"
+    },
+    {
+      "source": "/wp-admin/:path*",
+      "destination": "/api/index?route=hp/wp-admin"
+    },
+    {
+      "source": "/wp-login.php",
+      "destination": "/api/index?route=hp/wp-login"
+    },
+    {
+      "source": "/wp-content/:path*",
+      "destination": "/api/index?route=hp/wp-admin"
+    },
+    {
+      "source": "/wp-includes/:path*",
+      "destination": "/api/index?route=hp/wp-admin"
+    },
+    {
+      "source": "/xmlrpc.php",
+      "destination": "/api/index?route=hp/xmlrpc"
+    },
+    {
+      "source": "/.env",
+      "destination": "/api/index?route=hp/env"
+    },
+    {
+      "source": "/.env.:suffix",
+      "destination": "/api/index?route=hp/env"
+    },
+    {
+      "source": "/.git/:path*",
+      "destination": "/api/index?route=hp/git"
+    },
+    {
+      "source": "/phpmyadmin",
+      "destination": "/api/index?route=hp/phpmyadmin"
+    },
+    {
+      "source": "/phpmyadmin/:path*",
+      "destination": "/api/index?route=hp/phpmyadmin"
+    },
+    {
+      "source": "/pma",
+      "destination": "/api/index?route=hp/phpmyadmin"
+    },
+    {
+      "source": "/admin.php",
+      "destination": "/api/index?route=hp/admin-php"
+    },
+    {
+      "source": "/administrator",
+      "destination": "/api/index?route=hp/admin-php"
+    },
+    {
+      "source": "/administrator/:path*",
+      "destination": "/api/index?route=hp/admin-php"
+    },
+    {
+      "source": "/config.php",
+      "destination": "/api/index?route=hp/config"
+    },
+    {
+      "source": "/backup.zip",
+      "destination": "/api/index?route=hp/config"
+    },
+    {
+      "source": "/backup.sql",
+      "destination": "/api/index?route=hp/config"
+    },
+    {
+      "source": "/db.sql",
+      "destination": "/api/index?route=hp/config"
+    },
+    {
+      "source": "/.aws/:path*",
+      "destination": "/api/index?route=hp/aws"
+    },
+    {
+      "source": "/server-status",
+      "destination": "/api/index?route=hp/server-status"
+    },
+    {
+      "source": "/painel-antigo",
+      "destination": "/api/index?route=hp/painel-antigo"
+    },
+    {
+      "source": "/painel-antigo/:path*",
+      "destination": "/api/index?route=hp/painel-antigo"
     },
     {
       "source": "/c/:slug",
@@ -45,6 +165,10 @@
     },
     {
       "source": "/privacidade",
+      "destination": "/legal.html"
+    },
+    {
+      "source": "/regulamento",
       "destination": "/legal.html"
     },
     {

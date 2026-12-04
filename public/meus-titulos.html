@@ -2,31 +2,36 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Meus títulos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-  <main class="container narrow">
-    <div class="card">
-      <h2>🎟️ Meus títulos</h2>
-      <p class="muted small">Digite o telefone usado na compra para ver seus números e girar a roleta.</p>
+  <main class="container narrow" id="app">
+    <div id="head"></div>
+    <div class="card lookup-card">
       <form id="form">
-        <div class="phone-wrap"><span>+55</span><input class="input" id="phone" type="tel" inputmode="numeric" required placeholder="(99) 99999-9999"></div>
-        <button class="btn" style="margin-top:10px">Buscar</button>
+        <div>
+          <label class="lbl" for="phone" style="margin-top:0">Telefone usado na compra</label>
+          <div class="phone-wrap"><span>+55</span><input class="input" id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" required placeholder="(99) 99999-9999"></div>
+        </div>
+        <button type="submit" class="btn" style="align-self:end" id="searchBtn">Buscar</button>
       </form>
     </div>
-    <div id="list"></div>
+    <div id="list" aria-live="polite"></div>
   </main>
 
   <div class="modal" id="wheelModal">
-    <div class="shade"></div>
-    <div class="box center">
-      <button class="close" data-close aria-label="Fechar">×</button>
-      <h3 style="margin-top:0">🎯 Roleta instantânea</h3>
-      <div class="wheel-wrap"><div class="wheel-pointer"></div><canvas class="wheel" id="wheel" width="500" height="500"></canvas></div>
-      <div id="wheelResult" class="small muted">Boa sorte!</div>
-      <button class="btn" id="spinBtn" style="margin-top:12px">Girar</button>
+    <div class="shade" data-close></div>
+    <div class="box center" role="dialog" aria-modal="true" aria-labelledby="wheelTitle">
+      <button class="icon-btn close" type="button" data-close aria-label="Fechar"></button>
+      <h3 id="wheelTitle">Roleta instantânea</h3>
+      <div class="wheel-wrap"><div class="wheel-pointer"></div><canvas class="wheel" id="wheel" width="560" height="560"></canvas></div>
+      <div id="wheelResult" class="wheel-result">Boa sorte!</div>
+      <button type="button" class="btn" id="spinBtn" style="margin-top:14px">Girar</button>
     </div>
   </div>
 
@@ -34,49 +39,61 @@
   <script>
     (async () => {
       await App.init();
+      const I = App.icon;
+      App.$('#head').innerHTML = App.pageHead({ eyebrow: 'Sua área', icon: 'ticket', title: 'Meus títulos', lead: 'Digite o telefone usado na compra para ver seus números, acompanhar pagamentos e girar a roleta.' });
+      App.$('#searchBtn').innerHTML = `${I('eye')}Buscar`;
       const phone = App.$('#phone');
       const list = App.$('#list');
       App.maskPhone(phone);
       let orders = [];
+      const lookupGuard = App.protect(App.$('#form'), 'lookup', { token: false });
 
       async function search() {
-        list.innerHTML = '<div class="skeleton">Buscando…</div>';
+        // Mantém a altura da lista enquanto busca: o rodapé não sobe e desce.
+        list.style.minHeight = list.offsetHeight + 'px';
+        list.setAttribute('aria-busy', 'true');
+        if (!list.children.length) list.innerHTML = '<div class="skeleton">Buscando…</div>';
+        else list.classList.add('is-loading');
         try {
-          orders = await App.api('/my-tickets', { method: 'POST', body: { phone: phone.value } });
+          orders = await App.api('/my-tickets', { method: 'POST', body: { phone: phone.value, ...(await lookupGuard.fields()) } });
           try {
             const saved = JSON.parse(localStorage.getItem('buyer') || '{}');
             localStorage.setItem('buyer', JSON.stringify({ ...saved, phone: phone.value }));
           } catch {}
           render();
         } catch (e) {
-          list.innerHTML = `<div class="empty">${App.esc(e.message)}</div>`;
+          list.innerHTML = `<div class="notice danger">${I('alert')}<span>${App.esc(e.message)}</span></div>`;
+        } finally {
+          list.style.minHeight = '';
+          list.classList.remove('is-loading');
+          list.removeAttribute('aria-busy');
         }
       }
 
       function render() {
         if (!orders.length) {
-          list.innerHTML = '<div class="empty">Nenhum título encontrado para este telefone.</div>';
+          list.innerHTML = `<div class="empty-state">${I('ticket')}<h2>Nenhum título encontrado</h2><p>Confira se o telefone é o mesmo usado na compra.</p><a class="btn outline" href="/">${I('grid')}Ver campanhas</a></div>`;
           return;
         }
         list.innerHTML = orders.map((o, i) => {
           const left = o.spins_total - o.spins_used;
           const st = o.status === 'pending'
-            ? `<a class="badge warn" href="/pedido/${o.id}">Aguardando pagamento — pagar</a>`
-            : `<span class="badge ok">${o.is_free ? 'Grátis' : 'Pago'}</span>`;
+            ? `<a class="badge warn" href="/pedido/${o.id}">${I('clock')}Aguardando pagamento · pagar agora</a>`
+            : `<span class="badge ok">${I('check')}${o.is_free ? 'Grátis' : 'Pago'}</span>`;
           return `
-          <div class="card">
-            <div class="row">
-              ${o.campaign.image ? `<img src="${App.esc(o.campaign.image)}" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:10px">` : ''}
-              <div style="flex:1">
-                <a href="/c/${encodeURIComponent(o.campaign.slug)}" style="text-decoration:none"><b>${App.esc(o.campaign.title)}</b></a>
-                <div class="small muted">${new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · ${App.num(o.quantity)} título(s) · ${o.is_free ? 'Grátis' : App.brl(o.amount)}</div>
+          <article class="card ticket-card">
+            <div class="ticket-top">
+              ${o.campaign.image ? `<img src="${App.esc(o.campaign.image)}" alt="">` : `<div class="ph"></div>`}
+              <div style="min-width:0">
+                <a href="/c/${encodeURIComponent(o.campaign.slug)}">${App.esc(o.campaign.title)}</a>
+                <div class="meta">${new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · ${App.num(o.quantity)} título(s) · ${o.is_free ? 'Grátis' : App.brl(o.amount)}</div>
               </div>
             </div>
-            <div style="margin:10px 0">${st}</div>
-            ${o.numbers.length ? `<div class="numbers">${o.numbers.map((n) => `<span>${n}</span>`).join('')}</div>` : '<p class="small muted">🎲 Os números são sorteados assim que o pagamento for confirmado.</p>'}
-            ${o.status === 'paid' && left > 0 ? `<button class="btn" style="margin-top:12px" data-spin="${i}">🎯 Girar roleta (${left} giro${left > 1 ? 's' : ''})</button>` : ''}
+            <div class="ticket-status">${st}</div>
+            ${o.status === 'paid' && left > 0 ? `<button type="button" class="btn spin-cta" data-spin="${i}">${I('wheel')}Girar roleta (${left} giro${left > 1 ? 's' : ''})</button>` : ''}
+            ${o.numbers.length ? App.numbersBlock(o.numbers) : `<p class="small muted" style="display:flex;gap:8px;align-items:center;margin:0">${I('dice')}Os números são sorteados assim que o pagamento for confirmado.</p>`}
             ${o.spins_total > 0 && left === 0 ? '<p class="small muted">Você já usou todos os giros deste pedido.</p>' : ''}
-          </div>`;
+          </article>`;
         }).join('');
         list.querySelectorAll('[data-spin]').forEach((b) => b.onclick = () => openWheel(orders[b.dataset.spin]));
       }
@@ -87,7 +104,14 @@
       const result = App.$('#wheelResult');
       let current = null;
       let spinFn = null;
-      modal.querySelector('[data-close]').onclick = () => { modal.classList.remove('open'); search(); };
+      modal.querySelector('.close').innerHTML = I('x');
+      modal.querySelectorAll('[data-close]').forEach((el) => el.onclick = () => {
+        if (spinBtn.dataset.busy) return;
+        App.modal(modal, false);
+        const y = window.scrollY;
+        render(); // os giros usados já foram atualizados na hora
+        window.scrollTo(0, y);
+      });
 
       async function openWheel(order) {
         current = order;
@@ -99,29 +123,33 @@
         void canvas.offsetWidth;
         canvas.style.transition = '';
         spinFn = App.drawWheel(canvas, camp.roulette.prizes.filter((p) => p.remaining > 0).map((p) => p.label));
-        result.textContent = `Você tem ${order.spins_total - order.spins_used} giro(s).`;
-        spinBtn.disabled = order.spins_total - order.spins_used <= 0;
-        modal.classList.add('open');
+        const left = order.spins_total - order.spins_used;
+        result.textContent = `Você tem ${left} giro${left > 1 ? 's' : ''}.`;
+        spinBtn.innerHTML = `${I('wheel')}Girar`;
+        spinBtn.disabled = left <= 0;
+        App.modal(modal, true);
       }
 
       spinBtn.onclick = async () => {
         spinBtn.disabled = true;
+        spinBtn.dataset.busy = '1';
         result.textContent = 'Girando…';
         try {
           const r = await App.api('/spin', { method: 'POST', body: { order_id: current.id, phone: phone.value } });
           await spinFn(r.won ? r.prize : 'Não foi dessa vez');
           current.spins_used += 1;
           result.innerHTML = r.won
-            ? `<h2 style="margin:6px 0">🎉 Você ganhou: ${App.esc(r.prize)}!</h2><p>Fale com a gente no WhatsApp para receber.</p>`
-            : 'Não foi dessa vez 😕';
+            ? `<h2>${I('trophy')}Você ganhou: ${App.esc(r.prize)}!</h2><p>Fale com a gente no WhatsApp para receber.</p>`
+            : 'Não foi dessa vez. Boa sorte no sorteio principal!';
           spinBtn.disabled = r.spins_left <= 0;
-          spinBtn.textContent = r.spins_left > 0 ? `Girar de novo (${r.spins_left})` : 'Sem giros';
+          spinBtn.innerHTML = r.spins_left > 0 ? `${I('wheel')}Girar de novo (${r.spins_left})` : 'Sem giros';
         } catch (e) {
           result.textContent = e.message;
         }
+        delete spinBtn.dataset.busy;
       };
 
-      App.$('#form').onsubmit = (e) => { e.preventDefault(); search(); };
+      App.$('#form').onsubmit = (e) => { e.preventDefault(); App.busy(App.$('#searchBtn'), search, 'Buscando…'); };
       try {
         const saved = JSON.parse(localStorage.getItem('buyer') || '{}');
         if (saved.phone) { phone.value = saved.phone; phone.dispatchEvent(new Event('input')); search(); }
